@@ -1,0 +1,23 @@
+# Frontend and Tauri build output
+node_modules/
+/dist/
+/.vite/
+/target/
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.log
+*.pfx
+*.p12
+*.key
+
+# Editor and OS files
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
