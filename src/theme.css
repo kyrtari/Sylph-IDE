@@ -1,0 +1,114 @@
+/* Shared workbench surfaces. Component geometry belongs to each dock. */
+:root {
+  font: 13px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  color-scheme: light;
+  --canvas: #fff;
+  --panel: #f7f8fa;
+  --rail: #f1f3f6;
+  --line: #dfe2e7;
+  --border: #bdc3cc;
+  --text: #242930;
+  --soft: #525d6b;
+  --muted: #626d7d;
+  --hover: #e9ecf1;
+  --selection: #dce8fb;
+  --accent: #255eb2;
+  --on-accent: white;
+  --accent-hover: #164c9e;
+  --status: #235aa0;
+  --error: #b32128;
+  --mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
+  --gutter: #758294;
+  --highlight: #f1f5fb;
+  --folder: #a36d1c;
+  --comment: #167438;
+  --keyword: #002bd0;
+  --string: #a42f23;
+  --purple: #9627b0;
+  --function: #775411;
+  --teal: #00766e;
+  --blue: #1861ae;
+  color: var(--text);
+  background: var(--canvas);
+  user-select: none;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1e2024;
+  --panel: #24272c;
+  --rail: #292c32;
+  --line: #393c41;
+  --border: #565e68;
+  --text: #dfdfdf;
+  --soft: #c0c5cf;
+  --muted: #abb2bc;
+  --hover: #353a42;
+  --selection: #29476b;
+  --accent: #8bbcff;
+  --on-accent: #13253f;
+  --accent-hover: #afcefa;
+  --status: #194e87;
+  --error: #ff9f92;
+  --gutter: #92959a;
+  --highlight: #2a3038;
+  --folder: #ddb573;
+  --comment: #8abb78;
+  --keyword: #72b3f3;
+  --string: #e5a486;
+  --purple: #d393d9;
+  --function: #e1d69e;
+  --teal: #56cbb3;
+  --blue: #8fd2ff;
+}
+
+* { box-sizing: border-box; scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
+body { margin: 0; }
+:is(button, select, input):not(:where(.monaco-editor *)) { color: inherit; font: inherit; }
+button:not(:where(.monaco-editor *)) {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+:is(input, select):not(:where(.monaco-editor *)) { background: var(--canvas); border: 1px solid var(--border); border-radius: 1px; }
+button:hover:not(:disabled, :where(.monaco-editor *)), summary:hover { background: var(--hover); }
+button:disabled:not(:where(.monaco-editor *)) { opacity: .5; cursor: default; }
+:focus-visible:not(:where(.monaco-editor *)) { outline: 1px solid var(--accent); outline-offset: -1px; }
+svg.lucide { flex: none; stroke-width: 1.65; }
+kbd { color: var(--soft); font: 12px var(--mono); }
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+.tabbar {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 34px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 34px;
+  border-right: 1px solid var(--line);
+  padding: 0 7px 0 0;
+  color: var(--soft);
+}
+button.tab { padding: 0 11px; gap: 6px; }
+.tab.active {
+  color: var(--text);
+  background: var(--canvas);
+  border-top: 2px solid var(--accent);
+  padding-bottom: 2px;
+}
+.tab .name:hover:not(:disabled) { background: transparent; }
+.tools { display: flex; margin-left: auto; align-items: center; padding: 0 4px; }
+.tools button { color: var(--soft); padding: 5px; border-radius: 3px; }
+.tools svg { width: 15px; height: 15px; }
+.tools button[aria-pressed="true"] { color: var(--accent); }

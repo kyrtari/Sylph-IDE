@@ -16,11 +16,24 @@
   <a href="docs/04-implementation.md">开发路线</a> ·
   <a href="docs/02-architecture.md">系统架构</a> ·
   <a href="docs/01-technology.md">技术选型</a> ·
-  <a href="docs/03-acceptance.md">验收标准</a>
+  <a href="docs/03-acceptance.md">验收标准</a> ·
+  <a href="LICENSE">Apache-2.0</a>
 </p>
 
-> **项目状态 · 设计阶段**  
-> 当前仓库包含设计文档和项目图标。下一步是搭建 Windows x64 桌面工作台，暂时没有可运行的应用或安装包。
+> **P3 · 真实工程与开发环境。** Windows 桌面版可打开本地工程、保存文件、配置环境和检索 Zephyr 源码。内置示例仍只在内存中编辑。固件构建、烧录和串口将在 P4、P5 接入。
+
+## 从源码启动
+
+在 Windows x64 上准备好[开发工具链](docs/04-implementation.md)，从仓库根目录运行以下 PowerShell 命令。首次运行需要联网获取依赖，无需配置 Zephyr 或连接开发板。
+
+```powershell
+npm.cmd ci
+npm.cmd run tauri -- dev
+```
+
+从左侧 Zephyr 工作台打开设置或运行信息，两者与文件共用中央标签栏。`Ctrl+,` 打开设置，`Ctrl+W` 关闭当前标签，`Ctrl+Shift+P` 搜索命令。`Ctrl+B` 和 `Ctrl+J` 分别切换左栏和输出。
+
+右栏默认关闭。按 `Ctrl+Alt+B` 选择[开发辅助工具](docs/02-architecture.md#tools)，目前可管理和折叠面板。详见[编辑器与文档验收](docs/03-acceptance.md#p2b)。
 
 ## 为什么做 Sylph
 
@@ -38,7 +51,11 @@ Sylph 意为风之精灵，呼应 Zephyr 的西风。
 
 ### 沿用你自己的开发环境
 
-首版计划支持逐项配置 west 工作区、Zephyr 源码、SDK、Python 虚拟环境、west、CMake、Ninja 和烧录工具。可以粘贴路径、浏览选择，也可以只填需要指定的几项，其余交给 Sylph 查找。
+从欢迎页选择「打开工程」，可直接粘贴绝对路径或浏览目录。一次打开一个工程，选择最近工程即可切换。退出时仍有工程打开，下次会恢复文件标签和编辑位置。主动关闭工程后，下次显示欢迎页。
+
+在左侧「Zephyr 环境」手选[源码、工作区和工具路径](docs/02-architecture.md#environment)，点击「保存并应用」。可以只设置源码目录。P3 校验文件和目录结构，不执行工程脚本或安装工具。
+
+单击预览，双击保留标签，`Ctrl+S` 保存当前工程文件。用 `Ctrl+P` 查文件名，`Ctrl+Shift+F` 搜索内容，范围可切换为只读的 Zephyr 源码。文件树悬停显示管理按钮，删除仅支持文件与空目录，确认后不可撤销。
 
 | 想做的事 | Sylph 的设计 |
 | --- | --- |
@@ -60,23 +77,28 @@ Sylph 意为风之精灵，呼应 Zephyr 的西风。
 
 首版在 Windows x64 上使用 Tauri 2 和系统 WebView2。Svelte 5 与 TypeScript 负责工作台，Monaco Editor 负责代码编辑，Rust 管理文件、进程和设备。构建与烧录复用 west、CMake、Ninja 和现有工具链。
 
-我们会从空工作台开始，逐步测量接入各模块后的开销。启动计时一直持续到编辑器显示第一个输入字符。统计内存时会计入 WebView2 子进程，测量编辑延迟时还会模拟编译日志持续刷屏的场景。
+我们会从打开内置示例的工作台开始，逐步测量接入各模块后的开销。接入编辑器后，启动计时一直持续到显示第一个输入字符。统计内存时会计入 WebView2 子进程，测量编辑延迟时还会模拟编译日志持续刷屏的场景。
 
-[性能预算与测量方法](docs/03-acceptance.md#performance)已列出，目前还没有实测成绩。
+详见[性能预算与测量方法](docs/03-acceptance.md#performance)。当前示例数据仅供阶段比较，完整工程性能待测。
 
 ## 开发路线
 
 | 阶段 | 交付目标 |
 | --- | --- |
-| P1–P3 · 桌面与编辑 | 窗口布局、代码编辑、工程树、文件保存与冲突保护 |
-| P4 · Zephyr 环境 | 独立配置工具路径、检索外部源码、选择开发板 |
-| P5–P7 · 工具联调 | 构建与诊断、交互终端、串口监视器、烧录保护 |
-| P8 · 实板验收 | 在 MiniECU 上完成两轮固件验证，复测完整应用性能 |
+| P1–P2 · 工作台 | 桌面布局、Monaco 编辑器与文档管理 |
+| P3 · 真实工程 | 文件与会话、手动配置工具链、Zephyr 源码检索 |
+| P4 · 编译构建 | 板卡选择、构建配置、日志诊断与产物核对 |
+| P5 · 设备联调 | 烧录、终端、串口，完成 MiniECU 双标记实板闭环 |
+| P6–P7 · 正式版 | clangd、开发辅助工具、GDB、稳定性和安装包 |
 
-后续再加入 clangd 语义补全与跳转、Kconfig 和 Devicetree 专用工具、GDB 调试及 Flash/RAM 分析。
+首个可用原型目标为 **v0.2.0 Alpha**，以 P5 实板闭环为准。
 
 ## 参与设计
 
 如果你也在用 Zephyr，欢迎通过 Issues 分享一个具体的开发场景。写明你的系统、开发板、工程与工具链如何分布，以及哪一步最费时间。路径中的用户名和私有项目名可以替换成示例值。
 
-开发前请阅读[实施计划](docs/04-implementation.md)和[协作约定](AGENTS.md)。项目计划开源，许可证尚未确定。
+开发前请阅读[实施计划](docs/04-implementation.md)和[协作约定](AGENTS.md)。
+
+## 许可证
+
+Sylph IDE 采用 [Apache License 2.0](LICENSE)。第三方组件保留各自的许可证。

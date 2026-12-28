@@ -1,0 +1,11 @@
+{
+  "identifier": "main",
+  "description": "Window lifecycle and theme only. Project files go through scoped Rust commands.",
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-set-theme",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-destroy"
+  ]
+}
