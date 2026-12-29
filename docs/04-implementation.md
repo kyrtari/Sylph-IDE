@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [技术栈](01-technology.md) · [架构](02-architecture.md) · [验收用例](03-acceptance.md)
 
-**P5 实板流程已由用户验证通过。** Python 路径提示与日志目录设置已完成软件回归，见[验收记录](03-acceptance.md#p5-results)。当前进行工作台改版，用户审阅通过后再启动 P5.1，评估 v0.2.0 Alpha 发布条件。完整性能验收与版本发布单独记录。
+**P5.1 · [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 是首个 Windows x64 公开预发布版本。** 提供安装包、免安装包和 SHA-256 校验文件。验证范围见[发布检查](03-acceptance.md#alpha)。
 
 ## 开发工具链
 
@@ -30,7 +30,21 @@ AI 按已授权范围执行构建与测试并汇报结果，用户审核和阶�
 | P3 真实工程与开发环境 | 单工程文件树、读写与冲突保护、最近工程与会话恢复、手选命名环境及静态校验、Zephyr 源码浏览和检索 | W4、D1–D2、E3–E6 的文件与路径部分。切换、重启、外部修改和隔离副本验证 |
 | P4 编译构建 | 环境进程探测、板卡与构建配置、Build / Pristine / Clean / Stop、日志诊断跳转、产物及基础 Flash / RAM 统计 | E1–E7 的进程部分、B1–B4。构建 MiniECU，定位错误并重试。清理只针对核验过的构建目录 |
 | P5 设备联调 | Flash、Build & Flash、PowerShell PTY、串口收发与日志 | T1、S1、F0–F1、H1。模拟 runner 验证误刷保护，实板验证 MiniECU |
+| P5.1 首版候选 | 固定预发布版本、打包、第三方声明、SHA-256 | 核对两份发行文件、隔离启动、回归与性能抽测 |
 | P6 智能编辑与辅助 | clangd 补全、跳转、引用与诊断，分批接入[右栏工具](02-architecture.md#tools) | 使用当前构建配置验证跳转和查询结果 |
 | P7 调试与正式发布 | GDB、断点、寄存器与调用栈，异常恢复、性能调优、安装包 | 整体复测与[性能预算](03-acceptance.md#performance)，发布稳定版 |
 
 可选工具下载和安装、更多操作系统支持放在稳定版之后。
+
+## Windows x64 候选包
+
+在仓库根目录使用上表工具链和 Windows 自带的 `tar.exe`。先按 README 准备依赖。首次打包可能需要联网获取 Cargo 依赖和 Tauri 的 NSIS 工具。
+
+```powershell
+npm.cmd run release:windows
+node tests/release.mjs
+```
+
+第一条命令核对 npm 和 Cargo 版本与锁文件，构建 Release，从 Vite 和 Cargo 依赖生成第三方声明，再将免安装 ZIP、NSIS 安装包与 `SHA256SUMS.txt` 放到 `target/releases/v<版本号>/`。第二条命令需 PATH 中可用的 7-Zip，用隔离的 WebView2 配置验证两份包内程序。发布时只选同一次打包的三个输出文件，重新构建后需重新核对。
+
+预发布时先确认候选包、已知限制和[验收范围](03-acceptance.md#alpha)。标签指向对应源码提交，发布前核对 GitHub 草稿中三个附件的 SHA-256。

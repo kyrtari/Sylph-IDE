@@ -30,6 +30,16 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Sylph IDE",
+    "shortDescription": "A lightweight IDE for Zephyr RTOS",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": true
+      }
+    },
     "licenseFile": "../LICENSE",
     "targets": ["nsis"],
     "icon": ["icons/icon.ico"]

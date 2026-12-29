@@ -1,122 +1,77 @@
 <p align="center">
-  <img src="./assets/sylph.png" width="144" height="144" alt="Sylph IDE">
+  <img src="./assets/sylph.png" width="88" height="88" alt="">
 </p>
 
 <h1 align="center">Sylph IDE</h1>
 
 <p align="center">
-  <strong>Light as air. Close to the metal.</strong>
+  <strong>Light as air. Close to the metal.</strong><br>
+  一款为 Zephyr RTOS 打造的轻量级开源 IDE
 </p>
 
 <p align="center">
-  面向 Zephyr RTOS 的轻量级独立开发环境
+  <a href="https://github.com/kyrtari/Sylph-IDE/releases"><strong>Windows x64 发行版</strong></a> ·
+  <a href="#快速上手">快速上手</a> ·
+  <a href="https://github.com/kyrtari/Sylph-IDE/issues">反馈问题</a>
 </p>
 
-<p align="center">
-  <a href="docs/04-implementation.md">开发路线</a> ·
-  <a href="docs/02-architecture.md">系统架构</a> ·
-  <a href="docs/01-technology.md">技术选型</a> ·
-  <a href="docs/03-acceptance.md">验收标准</a> ·
-  <a href="LICENSE">Apache-2.0</a>
-</p>
+在 Sylph 里，你可以一边改代码，一边看开发板发回的串口消息。平时用 `west build` 编译的工程可以直接打开，源码和工具链都留在原来的地方。
 
-> **P5 · 设备联调。** 已在 Windows 上使用 MiniECU 和 NUCLEO-G474RE 完成编辑、编译、烧录与串口验证。详见[实板验收记录](docs/03-acceptance.md#p5-results)。
+![Sylph 深色工作台，左侧是 hello_sylph 工程，中间是 main.c，右侧是串口监视器](./assets/workbench.png)
 
-## 从源码启动
+## 快速上手
 
-在 Windows x64 上准备好[开发工具链](docs/04-implementation.md)，从仓库根目录运行以下 PowerShell 命令。首次运行需要联网获取依赖，无需配置 Zephyr 或连接开发板。
+Sylph 在 Windows x64 上独立运行，无需安装 VS Code 或插件。可在 [GitHub Releases](https://github.com/kyrtari/Sylph-IDE/releases) 查看版本和下载文件。
+
+- **安装包**（`*-setup.exe`）适合日常使用。缺少 WebView2 时，安装程序会尝试联网获取。
+- **免安装包**（`*_x64.zip`）适合已安装 WebView2 的电脑。解压后直接运行 `sylph-ide.exe`。
+
+手边没有开发板也可以先试试。在欢迎页打开内置示例 [hello_sylph](samples/hello_sylph)，按 `Ctrl+Shift+F` 搜索 `Heartbeat`，就能找到每秒打印一次计数的那行代码。示例无需安装 Zephyr，改动只保存在内存中。
+
+### 打开自己的工程
+
+编译和烧录会用到你本机的 Zephyr 源码、SDK 和工具链。这些需要单独准备。
+
+1. **打开工程。** 在欢迎页选中工程文件夹。确认工程来源可信后，再允许 Sylph 运行本地工具。
+2. **选好环境。** 打开左侧的「Zephyr 环境」，指定 West 工作区、Zephyr 源码、SDK 和 Python 虚拟环境，按需选择 west、CMake 和 Ninja，点击「保存并应用」。
+3. **编译应用。** 在「构建配置」里选择环境和目标板，填写应用目录和独立的构建目录，保存后按 `Ctrl+Shift+B`。如果应用就在工程根目录，应用目录填 `.` 即可。
+
+### 从一行代码到串口输出
+
+怎么知道板子上跑的是刚改过的程序？试着在启动消息里加上 `boot-42`。
+
+保存后点击顶部的「烧录」。Sylph 会先做一次增量构建。如果编译失败，烧录就此停止，旧固件不会被误刷。点击构建日志中带行号的报错，可以直接回到出错的地方。
+
+构建成功后，核对目标板、固件和烧录器，确保只连接了目标板，再点击「确认烧录」。写入完成后，打开「串口」，选择端口和固件使用的波特率，连接并复位开发板。看到 `boot-42`，你就知道这次改动生效了。
+
+> 目前烧录仅支持 **STM32CubeProgrammer 的标准 SWD 配置**。请先在「Zephyr 环境」里指定它的路径。我们用 MiniECU 工程在 **NUCLEO-G474RE** 上完成了[实板验证](docs/03-acceptance.md#p5-results)，其他板卡尚未验证。
+
+## 几个顺手的用法
+
+- **只想读驱动源码？** 在「Zephyr 环境」里只填源码目录，就能把搜索范围切换到「Zephyr 源码」。源码以只读方式打开，可以放心翻阅。
+- **两个工程用不同的 SDK？** 给每套环境起个名字，在各自的构建配置里选好。切换工程时无需改系统 PATH，也不用把源码和工具搬到同一个盘。
+- **习惯在终端里工作？** 打开内置 PowerShell，就能在当前构建环境里运行熟悉的命令。按 `Ctrl+J` 收起面板，终端和串口会保持连接。
+
+Sylph 一次打开一个工程。退出时保留工程，下次启动就能回到上次编辑的位置。按 `Ctrl+,` 可以切换深浅主题，也可以更改构建和烧录日志的保存目录。
+
+## 反馈与参与
+
+遇到问题，或有一块希望 Sylph 支持的开发板？欢迎[提一个 Issue](https://github.com/kyrtari/Sylph-IDE/issues)。告诉我们你用的板卡、Zephyr 版本，以及在哪一步遇到了问题。如果附上日志，记得隐去私人路径和项目名。
+
+<details>
+<summary>从源码运行 Sylph</summary>
+
+按[开发指南](docs/04-implementation.md)准备好 Windows 开发工具，在仓库根目录打开 PowerShell，依次运行以下命令。
 
 ```powershell
 npm.cmd ci
 npm.cmd run tauri -- dev
 ```
 
-首次启动默认深色，左下角齿轮或 `Ctrl+,` 打开工作台设置，可切换为浅色。外观保存在本机。点击左上角工程名回到欢迎页，状态栏左端打开命令面板，右端显示运行信息。按 `Ctrl+Shift+P` 搜索命令，`Ctrl+B` 和 `Ctrl+J` 分别切换左栏和输出。
+[技术选型](docs/01-technology.md) · [系统架构](docs/02-architecture.md) · [测试与性能](docs/03-acceptance.md) · [协作约定](AGENTS.md)
 
-拖动标签名调整顺序，靠近标签栏边缘会自动滚动，按 `Esc` 取消。用 `Ctrl+Shift+PageUp / PageDown` 左右移动当前标签，`Ctrl+W` 关闭当前标签。
+</details>
 
-右栏默认关闭。按 `Ctrl+Alt+B` 选择[开发辅助工具](docs/02-architecture.md#tools)，目前可管理和折叠面板。详见[编辑器与文档验收](docs/03-acceptance.md#p2b)。
+---
 
-## 为什么做 Sylph
-
-如果你的工程已经能用 `west build` 构建，打开 IDE 后也应该能沿用原来的目录、工具和命令。
-
-应用工程和 Zephyr 源码可以放在不同的盘里，电脑上也可能同时装着两版 CMake。Sylph 的设计从三个问题出发。
-
-- 我正在读的驱动源码，和编译器用的是同一份吗？
-- 点击「构建」时，实际调用了哪个 Python、CMake 和 SDK？
-- 板子上运行的，确实是我刚改过的固件吗？
-
-Sylph 意为风之精灵，呼应 Zephyr 的西风。
-
-## 从源码到开发板
-
-### 沿用你自己的开发环境
-
-从欢迎页选择「打开工程」，可直接粘贴绝对路径或浏览目录。一次打开一个工程，选择最近工程即可切换。退出时仍有工程打开，下次会恢复文件标签和编辑位置。主动关闭工程后，下次显示欢迎页。
-
-在左侧「Zephyr 环境」手选[源码、工作区和工具路径](docs/02-architecture.md#environment)，点击「保存并应用」。可以只设置源码目录。未信任工程只校验目录和文件。信任后可探测工具、扩展和板卡。填写的无效路径会报错，只有留空的 Python、west 才会从所选虚拟环境补全。
-
-单击预览，双击保留标签，`Ctrl+S` 保存当前工程文件。用 `Ctrl+P` 查文件名，`Ctrl+Shift+F` 搜索内容，范围可切换为只读的 Zephyr 源码。文件树悬停显示管理按钮，删除仅支持文件与空目录，确认后不可撤销。
-
-| 想做的事 | Sylph 的设计 |
-| --- | --- |
-| 翻看 Zephyr 驱动实现 | 只选源码目录就能浏览、搜索和定位到行，无需先配置编译器 |
-| 用指定版本的 CMake | 手动选择优先。路径失效时指出问题，避免悄悄换成 PATH 中的另一版 |
-| 在两个工程间切换 SDK | 保存多套命名环境，让构建配置引用各自的环境。无需搬动文件或修改系统 PATH |
-| 从终端复现一次构建 | 查看本轮工作目录、实际工具路径和命令，用相同环境打开 PowerShell |
-
-### 编译本地应用
-
-在「构建配置」中选择环境，指定应用目录、板目标和独立的构建目录。应用位于工程根时填写 `.`。保存后，在顶部选择构建配置，点击「构建」或按 `Ctrl+Shift+B`。点击顶部板目标可回到表单搜索或手填板卡。改动尚未保存时，先保存或还原再运行。可从构建日志跳转到报错行，使用「停止构建」取消探测或编译。Clean 和 Pristine 仅复用已核验的构建目录。
-
-构建成功后查看实际 runner、ELF 和 HEX 摘要以及 Flash/RAM 估算。镜像核验当前面向 NUCLEO-G474RE 的 ARM ELF32 与 Intel HEX。详情见[构建和目录保护](docs/02-architecture.md#3-从编辑到烧录)。
-
-按 `Ctrl+,` 打开「工作台设置」，在「构建与烧录日志」中填写绝对路径或浏览文件夹，点击「保存目录」。所有工程的后续任务使用新目录。历史日志留在原处，串口导出仍单独选择位置。
-
-### 终端、烧录与串口
-
-- **终端**　按 <kbd>Ctrl</kbd> + <kbd>`</kbd> 或点击底部「终端」，在受信任工程中启动 PowerShell。默认使用构建配置的环境，也可以明确选择系统环境。切换环境后，已有终端保持原环境，结束并重开后生效。
-- **烧录**　点击顶部「烧录」会先增量构建。核对弹窗中的工程、板目标、镜像摘要与烧录器，确认只连接了目标板后才点击「确认烧录」。开始写入后请勿断电或拔线。当前只支持标准 STM32CubeProgrammer SWD 配置。
-- **串口**　点击底部「串口」并刷新，选定端口和波特率后连接。默认 115200、8N1、无流控。可发送 UTF-8 文本，选择行尾，清屏或导出接收日志。断开后由用户手动重连。
-
-点击输出面板右上角的「移至右侧」可并排查看代码和串口，再点「移至底部」还原。移动或隐藏面板不会结束会话。切换或关闭工程会释放终端和串口，请先导出需要保留的串口记录。
-
-### 用一次真实的固件改动验收
-
-首个测试对象是运行在 **NUCLEO-G474RE** 上的 **MiniECU ECU A**。我们会用一条启动消息，验证从编辑器到开发板的整条路径。
-
-1. **编辑**　打开 `firmware/ecu_a/src/main.c`，给启动消息加上本次独有的标记。
-2. **构建**　选择 `nucleo_g474re`，运行 `west build`。在实时日志里点击编译错误，回到对应的源文件和行。
-3. **烧录**　点击「烧录」，核对本轮构建的板卡和镜像。即使磁盘上还留着上次的 HEX，编译失败也必须阻止烧录。
-4. **验证**　打开 ST-LINK 虚拟串口并复位开发板，在新输出中找到刚写的标记。换一个标记再做一次，确认板上程序确实更新了。
-
-## 怎样衡量轻量
-
-首版在 Windows x64 上使用 Tauri 2 和系统 WebView2。Svelte 5 与 TypeScript 负责工作台，Monaco Editor 负责代码编辑，Rust 管理文件、进程和设备。构建与烧录复用 west、CMake、Ninja 和现有工具链。
-
-我们会从打开内置示例的工作台开始，逐步测量接入各模块后的开销。接入编辑器后，启动计时一直持续到显示第一个输入字符。统计内存时会计入 WebView2 子进程，测量编辑延迟时还会模拟编译日志持续刷屏的场景。
-
-详见[性能预算与测量方法](docs/03-acceptance.md#performance)。当前示例数据仅供阶段比较，完整工程性能待测。
-
-## 开发路线
-
-| 阶段 | 交付目标 |
-| --- | --- |
-| P1–P2 · 工作台 | 桌面布局、Monaco 编辑器与文档管理 |
-| P3 · 真实工程 | 文件与会话、手动配置工具链、Zephyr 源码检索 |
-| P4 · 编译构建 | 板卡选择、构建配置、日志诊断与产物核对 |
-| P5 · 设备联调 | 烧录、终端、串口，完成 MiniECU 双标记实板闭环 |
-| P6–P7 · 正式版 | clangd、开发辅助工具、GDB、稳定性和安装包 |
-
-首个可用原型目标为 **v0.2.0 Alpha**，发布进度见[实施计划](docs/04-implementation.md)。
-
-## 参与设计
-
-如果你也在用 Zephyr，欢迎通过 Issues 分享一个具体的开发场景。写明你的系统、开发板、工程与工具链如何分布，以及哪一步最费时间。路径中的用户名和私有项目名可以替换成示例值。
-
-开发前请阅读[实施计划](docs/04-implementation.md)和[协作约定](AGENTS.md)。
-
-## 许可证
-
-Sylph IDE 采用 [Apache License 2.0](LICENSE)。第三方组件保留各自的许可证。
+Sylph 意为风之精灵，呼应 Zephyr 的西风。项目采用 [Apache License 2.0](LICENSE)。

@@ -2,7 +2,7 @@
   "name": "sylph-ide",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "test:editor": "node tests/editor.mjs",
     "test:window": "node tests/window.mjs",
     "test:workspace": "node tests/workspace.mjs",
+    "release:windows": "node scripts/release-windows.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

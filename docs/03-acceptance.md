@@ -140,6 +140,18 @@ west flash --no-rebuild -d build/sylph_ecu_a -r stm32cubeprogrammer -- --cli "<�
 
 ## 5. 阶段验收记录
 
+<a id="alpha"></a>
+
+### P5.1 · Windows x64 候选包
+
+工作台改版由用户确认，基线为 `f330b41`。[打包与复测命令](04-implementation.md#windows-x64-候选包)在仓库根目录执行。
+
+- **本地打包通过。** `v0.2.0-alpha.1` 当前用户 NSIS 安装包 3,750,355 字节，免安装 ZIP 4,668,700 字节。两份包的 SHA-256 与 `target/releases/v0.2.0-alpha.1/SHA256SUMS.txt` 一致。安装包低于 20 MB 理想目标。
+- **解包验证通过。** 分别验证 x64 主程序、Apache-2.0 文本和第三方声明。使用独立 WebView2 配置启动包内程序，核对版本、默认深色、示例编辑及撤销。截图在本机 `src-tauri/target/alpha-check-FS03Xy` 和 `alpha-check-xVybLb`。
+- **软件回归通过。** Rust 18 项测试、格式检查、Clippy、Svelte 检查、生产版编辑器、工作台、窗口保护、标签拖动、临时工程、日志设置、PowerShell 和模拟串口。未连接设备。
+- **空闲抽测。** `node tests/idle.mjs` 使用 `hello_sylph` 隔离副本，1240 × 800，打开 main.c 和 prj.conf。静置 30 秒，计数器预热后测 60.36 秒，共 7 个进程，私有工作集中位数 173.7 MiB，平均 CPU 0.30%。内存满足上限，尚未达到理想目标。原始数据在 `src-tauri/target/idle-LP4pio/idle.csv`。
+- **待验。** 在干净 Windows x64 环境实际安装、启动和卸载，确认缺少 WebView2 时的安装体验。完整工程启动、编辑响应和并发压力仍待测。包未签名，本轮未对候选包重新实板验收，不能用 P5 记录替代。
+
 <a id="p5-results"></a>
 
 **P5 用户实板验收。** 用户确认 MiniECU ECU A 在 NUCLEO-G474RE 上首次编译、增量编译和其余实板流程通过。实际构建目录为 `build/sylph__ecu_a`。本机原日志位于 `%LOCALAPPDATA%\sylph-ide\logs`，首次构建 `task-1-1798539878985.log` 生成 ELF，增量 `task-2-1798540006591.log` 无需重编，`task-8-flash-1798540197625.log` 记录下载完成与复位。双标记与串口结果按用户反馈记录，未独立核对两轮串口原文及 HEX 摘要。

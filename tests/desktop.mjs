@@ -7,13 +7,13 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
-export async function runDesktop(profile, run) {
+export async function runDesktop(profile, run, executable = "src-tauri/target/release/sylph-ide.exe") {
 const server = createServer().listen(0, "127.0.0.1");
 await once(server, "listening");
 const port = server.address().port;
 await new Promise(done => server.close(done));
 const endpoint = "http://127.0.0.1:" + port;
-const child = spawn(resolve("src-tauri/target/release/sylph-ide.exe"), [], {
+const child = spawn(resolve(executable), [], {
   windowsHide: true,
   env: {
     ...process.env,
@@ -46,7 +46,7 @@ try {
   page.on("pageerror", console.error);
   await page.getByText(/Rust 核心 v\d/).first().waitFor();
   try {
-    await run(page,requestClose);
+    await run(page,requestClose,child.pid);
   } catch(error) {
     await page.screenshot({path:resolve("src-tauri/target/failed-workspace.png")}).catch(()=>{});
     console.error((await page.locator("body").innerText().catch(()=>"")).slice(-550));
