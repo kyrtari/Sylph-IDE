@@ -7,6 +7,7 @@ export function createLayout() {
   let leftOpen = $state(true);
   let rightOpen = $state(false);
   let output = $state(true);
+  let panel = $state<"workbench" | "build" | "terminal" | "serial">("workbench");
   let focused = $state(false);
   let preferLeft = $state(true);
   let leftWidth = $state(244);
@@ -36,10 +37,23 @@ export function createLayout() {
     rightOpen = true;
   }
 
+  function openPanel(name:typeof panel) {
+    panel=name;
+    focused=false;
+    output=true;
+    if (name==="terminal" || name==="serial") outputHeight=Math.max(230,outputHeight);
+  }
   return {
+    openPanel,
+    get panel(){return panel;},
+    toggleTerminal(){
+      if(panel==="terminal" && output && !focused) output=false;
+      else openPanel("terminal");
+    },
     snapshot() { return {side,leftOpen,output,leftWidth,rightWidth,outputHeight}; },
     restore(value?: Partial<{side:SideView;leftOpen:boolean;output:boolean;leftWidth:number;rightWidth:number;outputHeight:number}>) {
       focused = false;
+      panel = "workbench";
       rightOpen = false;
       side = value?.side === "files" ? "files" : "zephyr";
       leftOpen = value?.leftOpen ?? true;

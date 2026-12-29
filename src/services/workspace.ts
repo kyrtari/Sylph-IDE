@@ -6,7 +6,48 @@ export type Entry = { name: string; dir: boolean };
 export type Operation = "file" | "folder" | "rename" | "delete";
 export type Hit = { path: string; line: number; text: string };
 export type Matches = { hits: Hit[]; truncated: boolean; skipped: number };
-export type Check = { path: string | null; message: string; candidates: string[] };
+export type Check = {
+  path: string | null;
+  message: string;
+  candidates: string[];
+  version?: string | null;
+  conflict?: string | null;
+  detail?: string | null;
+};
+export type ToolInfo = { path: string; version?: string | null; conflict?: string | null };
+export type WorkspaceInfo = {
+  configured: string | null;
+  topdir: string | null;
+  expected_source: string | null;
+  source: string | null;
+  ok: boolean;
+  message: string;
+};
+export type WestInfo = {
+  present: boolean;
+  version: string | null;
+  build_ok: boolean;
+  flash_ok: boolean;
+  message: string;
+};
+export type EnvSnapshot = {
+  id: string;
+  created_at: number;
+  inputs: Record<string, string>;
+  tools: Record<string, ToolInfo>;
+  paths: Record<string, string>;
+  env: Record<string, string>;
+  path_prefix: string[];
+  conflicts: Record<string, string>;
+  workspace: WorkspaceInfo;
+  west: WestInfo;
+  boards: string[];
+  build_ok: boolean;
+  build_message: string;
+  flash_ok: boolean;
+  flash_message: string;
+  checks: Record<string, Check>;
+};
 type Disk = { text: string; version: string; eol: string; bom: boolean; readonly: string | null };
 
 export function base(path: string) { return path.split(/[\\/]/).pop() ?? path; }
@@ -51,4 +92,6 @@ export const disk = {
     return invoke<Matches>("search_files", { scope, ticket, query, names, exclude, progress });
   },
   check: (input: Record<string,string>) => invoke<Record<string,Check>>("check_environment", {input}),
+  probe: (input: Record<string,string>, taskId?: string) => invoke<EnvSnapshot>("probe_environment", { input, taskId }),
+  setTrust: (root: string, trusted: boolean) => invoke<void>("set_trust", { root, trusted }),
 };

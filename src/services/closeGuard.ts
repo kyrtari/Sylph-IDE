@@ -17,7 +17,7 @@ export function guardWindow(docs: Documents, report: (reason: string) => void, r
   const listening = app.onCloseRequested(event => {
     if (saving()) {
       event.preventDefault();
-      report("文件操作进行中，请稍后退出。");
+      report("文件操作或构建任务进行中，请稍后退出。");
       return;
     }
     remember();

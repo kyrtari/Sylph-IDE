@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FileCode, FolderOpen, Keyboard, PanelRight, Search, Settings, SlidersHorizontal } from "@lucide/svelte";
+  import { FileCode, FolderOpen } from "@lucide/svelte";
   import type { Workspace } from "./workspace.svelte";
   import { base } from "../services/workspace";
   import logo from "../../assets/sylph.png";
@@ -7,12 +7,10 @@
   import type { Documents } from "./documents.svelte";
   import type { Layout } from "./layout.svelte";
 
-  let { docs, layout, search, palette, ws }: {
+  let { docs, layout, ws }: {
     ws: Workspace;
     docs: Documents;
     layout: Layout;
-    search: () => void;
-    palette: () => void;
   } = $props();
 </script>
 
@@ -32,14 +30,13 @@
           <button onclick={() => docs.open(files[0])}><FileCode />打开示例 {sample}</button>
           <p>示例只在内存中编辑，不写入磁盘。</p>
         {/if}
-        <button onclick={()=>search()}><Search />搜索{ws.project?"工程":"示例"}内容<kbd>Ctrl+Shift+F</kbd></button>
       </section>
       <section>
-        <h2>工作台</h2>
-        <button onclick={()=>docs.page("environment")}><SlidersHorizontal/>Zephyr 环境</button>
-        <button onclick={() => docs.page("settings")}><Settings />工作台设置<kbd>Ctrl+,</kbd></button>
-        <button onclick={layout.toggleTools}><PanelRight />开发辅助工具<kbd>Ctrl+Alt+B</kbd></button>
-        <button onclick={palette}><Keyboard />命令面板<kbd>Ctrl+Shift+P</kbd></button>
+        <h2>常用快捷键</h2>
+        <div class="hint">快速打开文件<kbd>Ctrl+P</kbd></div>
+        <div class="hint">搜索内容<kbd>Ctrl+Shift+F</kbd></div>
+        <div class="hint">命令面板<kbd>Ctrl+Shift+P</kbd></div>
+        {#if ws.desktop}<div class="hint">构建<kbd>Ctrl+Shift+B</kbd></div>{/if}
       </section>
     </div>
     {#if ws.recent.length}
@@ -66,6 +63,7 @@
   button { width: 100%; height: 30px; gap: 8px; color: var(--accent); }
   button :global(svg) { width: 16px; height: 16px; }
   kbd { margin-left: auto; padding-right: 4px; }
+  .hint { display:flex; align-items:center; height:30px; color:var(--soft); }
   p { font-size: 12px; color: var(--muted); margin: 0 0 5px 24px; }
   @container (max-width: 610px) {
     .columns { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }

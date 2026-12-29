@@ -1,4 +1,4 @@
-import { disk, type Check, type Scope } from "../services/workspace";
+import { disk, type Check, type EnvSnapshot, type Scope } from "../services/workspace";
 
 export const fields = [
   ["workspace", "West 工作区", "含 .west/config 的根目录"],
@@ -16,46 +16,98 @@ export type Paths = Record<string, string>;
 type Profile = { name: string; input: Paths };
 const storage = "sylph.environments.v1";
 
+export function normalizedInputs(input: Paths): Paths {
+  return Object.fromEntries(fields.map(([key]) => [key, (input[key] ?? "").trim()]));
+}
+
+function sameInputs(a: Paths, b: Paths) {
+  return fields.every(([key]) => (a[key] ?? "").trim() === (b[key] ?? "").trim());
+}
+
 export function createEnvironments(notify: (message: string, error?: boolean) => void) {
   let profiles = $state.raw<Profile[]>([]);
   let active = $state("默认环境");
   let source = $state.raw<Scope | null>(null);
-  let checks = $state.raw<Record<string,Check>>({});
+  let checks = $state.raw<Record<string, Check>>({});
+  let snapshot = $state.raw<EnvSnapshot | null>(null);
+  // The build configuration can refer to a different profile from the source explorer.
+  let lastBuildProbe: EnvSnapshot | null = null;
   let busy = $state(false);
   try {
     const saved = JSON.parse(localStorage.getItem(storage) ?? "null");
     if (Array.isArray(saved?.profiles)) {
-      const loaded: Profile[] = saved.profiles.filter((p:Profile) => typeof p?.name === "string" && p.input && typeof p.input === "object");
+      const loaded: Profile[] = saved.profiles.filter((p: Profile) => typeof p?.name === "string" && p.input && typeof p.input === "object");
       if (loaded.some(p => p.name === saved.active)) active = saved.active;
       profiles = loaded;
     }
   } catch { notify("无法读取本机环境设置", true); }
   const current = $derived(profiles.find(p => p.name === active));
-  async function apply(profile: Profile, results?: Record<string,Check>, previous?: string) {
+
+  async function apply(profile: Profile, results?: Record<string, Check>, previous?: string, probed?: EnvSnapshot) {
     if (busy || !disk.desktop) return;
     busy = true;
     try {
-      const validation = results ?? await disk.check(profile.input);
+      const stored: Profile = { name: profile.name, input: normalizedInputs(profile.input) };
+      const validation = results ?? await disk.check(stored.input);
       const path = validation.source?.path ?? "";
-      const next = path === (source?.root ?? "") ? source : await disk.activate(path,true);
-      profiles = [...profiles.filter(p => p.name !== profile.name && p.name !== previous),profile];
-      active = profile.name;
-      checks = validation;
+      const next = path === (source?.root ?? "") ? source : await disk.activate(path, true);
+      profiles = [...profiles.filter(p => p.name !== stored.name && p.name !== previous), stored];
+      lastBuildProbe = null;
+      active = stored.name;
+      checks = probed?.checks ?? validation;
+      snapshot = probed && sameInputs(probed.inputs, stored.input) ? probed : null;
       source = next;
-      localStorage.setItem(storage, JSON.stringify({active, profiles}));
+      localStorage.setItem(storage, JSON.stringify({ active, profiles }));
     } finally { busy = false; }
   }
+
   async function select(name: string) {
     const profile = profiles.find(p => p.name === name);
     if (profile) await apply(profile);
   }
+
+  async function probe(input: Paths): Promise<EnvSnapshot> {
+    const values = normalizedInputs(input);
+    const result = await disk.probe(values);
+    lastBuildProbe = result;
+    if (current && sameInputs(normalizedInputs(current.input), values)) {
+      checks = result.checks;
+      snapshot = result;
+    }
+    return result;
+  }
+
+  function matches(name: string, snap: EnvSnapshot) {
+    const profile = profiles.find(p => p.name === name);
+    return !!profile && sameInputs(normalizedInputs(profile.input), snap.inputs);
+  }
+
+  async function ensureSnapshot(name: string, taskId?: string): Promise<EnvSnapshot> {
+    const profile = profiles.find(p => p.name === name);
+    if (!profile) throw new Error("所选环境不存在：" + name + "。请先在「Zephyr 环境」中创建并保存。");
+    const values = normalizedInputs(profile.input);
+    if (snapshot?.build_ok && active === name && matches(name, snapshot)) {
+      return snapshot;
+    }
+    if (lastBuildProbe?.build_ok && matches(name, lastBuildProbe)) return lastBuildProbe;
+    const result = await disk.probe(values, taskId);
+    if (!matches(name, result)) throw new Error("环境已变更，请重新探测");
+    lastBuildProbe = result;
+    if (active === name) {
+      checks = result.checks;
+      snapshot = result;
+    }
+    return result;
+  }
+
   return {
-    get profiles() {return profiles;}, get current() {return current;},
-    get source() {return source;}, get checks() {return checks;}, get busy() {return busy;},
-    apply, select,
-    async restore(name?:string) {
+    get profiles() { return profiles; }, get current() { return current; },
+    get source() { return source; }, get checks() { return checks; },
+    get snapshot() { return snapshot; }, get busy() { return busy; },
+    apply, select, probe, ensureSnapshot, matches,
+    async restore(name?: string) {
       try { await select(profiles.find(p => p.name === name)?.name ?? active); }
-      catch (e) {notify("环境恢复失败 · " + String(e),true);}
+      catch (e) { notify("环境恢复失败 · " + String(e), true); }
     },
   };
 }

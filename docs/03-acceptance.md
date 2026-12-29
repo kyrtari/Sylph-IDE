@@ -53,16 +53,18 @@ west build -b nucleo_g474re -d build/cli_baseline --pristine=never firmware/ecu_
 west flash -d build/cli_baseline --no-rebuild -r stm32cubeprogrammer
 ```
 
-基线结束后退出该 PowerShell，释放串口。从开始菜单或桌面启动 Sylph，避免继承临时配置。IDE 采用单独的 `build/sylph_ecu_a`，预期任务如下。Flash 按钮先运行第一条，成功并完成核对后才运行第二条。实际调用使用所选环境内 west 的绝对路径。
+基线结束后退出该 PowerShell，释放串口。从开始菜单或桌面启动 Sylph，避免继承临时配置。IDE 采用单独的 `build/sylph_ecu_a`，预期任务如下。首次构建或 Pristine 还会在应用目录后追加 `-- -DCMAKE_MAKE_PROGRAM:FILEPATH=<选定的 Ninja 绝对路径>`。Flash 按钮先运行第一条，成功并完成核对后才运行第二条。实际调用使用所选环境内 west 的绝对路径。
 
 ```text
 west build -b nucleo_g474re -d build/sylph_ecu_a --pristine=never firmware/ecu_a
-west flash -d build/sylph_ecu_a --no-rebuild -r stm32cubeprogrammer
+west flash --no-rebuild -d build/sylph_ecu_a -r stm32cubeprogrammer -- --cli "<手选的 STM32_Programmer_CLI.exe 绝对路径>"
 ```
 
 ## 2. 功能与异常用例
 
 每项记录通过、失败或阻塞，附实际值和证据路径。模拟 runner 的用例核对调用次数和参数，确保失败分支没有对板卡写入。
+
+**P5 无硬件回归。** 在仓库根目录运行 `npm.cmd run tauri -- build --no-bundle`，再分别运行 `node tests/terminal.mjs` 和 `node tests/serial.mjs`。前者用隔离工程和 WebView2 配置启动本机 PowerShell，后者在 Edge 中模拟串口和导出接口，不打开真实设备。另用 `cargo test --manifest-path src-tauri/Cargo.toml --locked` 检查 Rust 的会话隔离、串口读写和 SWD 选项约束。
 
 <a id="p2a"></a>
 
@@ -80,7 +82,8 @@ west flash -d build/sylph_ecu_a --no-rebuild -r stm32cubeprogrammer
 
 | 编号 | 操作与通过条件 | 证据 |
 | --- | --- | --- |
-| W1 中央标签 | 启动显示欢迎页。打开示例，选中一行并滚动。从左侧和 Ctrl+, 打开设置，只出现一个设置标签。改主题后 Ctrl+W 回到原行和滚动位置。左侧与状态栏打开同一个运行信息标签。关闭后台标签不切页，关完可重开欢迎页 | 切换前后截图 |
+| W1 中央标签 | 通过左下角齿轮和 Ctrl+, 打开同一个设置标签。欢迎页和 Zephyr 工作台不重复放置设置。改主题后 Ctrl+W 回到原行和滚动位置。状态栏右端打开运行信息，工程名打开欢迎页 | 切换前后截图 |
+| W1a 标签排序 | 拖动文件和功能页双向插入，Esc 取消，长标签栏边缘自动滚动。Ctrl+Shift+PageUp / PageDown 左右移动。保留预览位置、未保存标记、撤销栈与最近访问顺序 | [桌面回归](../tests/tabs.mjs) · `node tests/tabs.mjs` |
 | W2 快捷键 | Ctrl+Shift+P 中文搜索命令，Ctrl+Shift+E 打开文件树，Ctrl+Shift+F 搜索 Heartbeat 并定位。Ctrl+PageUp / PageDown 切换标签，Ctrl+B、Ctrl+J 切换左栏、输出。依次按 Ctrl+K、Z 进入专注模式，Esc 返回。Ctrl+I、Ctrl+Shift+H、Ctrl+Shift+M 不触发旧动作 | 操作记录 |
 | W2a 右栏 | 启动右栏关闭。Ctrl+Alt+B 打开，从[五项工具](02-architecture.md#tools)中勾选两项并完成。分别折叠、移除、从命令面板再打开。切换设置不影响右栏。保持右栏打开退出，重启后右栏关闭，再打开仍保留勾选。清空选择后可重新选择，只显示功能说明 | 重启前后截图 |
 | W3 文档状态 | 验证[预览与保留](02-architecture.md#工作台交互与工程会话)、独立光标、滚动与撤销栈。关闭后台文件或退出整窗可取消，放弃时只关闭指定范围。20 轮关闭最后一个文件后，编辑器和模型数均归零 | [文档测试](../tests/documents.mjs)与[窗口测试](../tests/window.mjs) |
@@ -90,17 +93,19 @@ west flash -d build/sylph_ecu_a --no-rebuild -r stm32cubeprogrammer
 | E2 环境缺失 | 分别模拟无 west、有 west 但无 build 扩展、错误 SDK、缺烧录器。准确指出缺失项和修复入口。最后一种仍能 Build。修正后无需重启 | 四条错误与重试结果 |
 | E3 工程边界 | 未信任工程不启动工具和终端。中文空格路径可打开、保存，参数不拆分。与同路径 CLI 对照，若上游不支持则记录阻塞，不标通过 | 进程调用记录与路径 |
 | E4 自选路径 | 离线使用分散在不同磁盘和目录的源码、工作区、SDK、Python 和工具。先只手填 CMake，其他项保持未配置，再逐项浏览选择。覆盖安装根、bin 和 exe。重启后选择仍生效，无下载、安装、迁移或全局环境修改 | 设置页及路径记录 |
-| E5 工具冲突 | 系统 PATH 有另一份 CMake，指定路径优先。核对新终端、构建日志及缓存里的 CMake、Ninja、Python、SDK 与源码，并核对模拟烧录调用中的 CLI 路径。故意填错手选路径须报错，重新手选正确路径后可继续 | 实际路径与缓存摘录 |
+| E5 工具冲突 | 系统 PATH 有另一份 CMake，指定路径优先。核对新终端、构建日志及缓存里的 CMake、Ninja、Python、SDK 与源码，并核对模拟烧录调用中的 CLI 路径。指定另一目录中的 Ninja，确认首次构建与增量构建均使用该文件。有有效虚拟环境时故意填错 Python 或 west 仍须阻断，修复后可继续 | 实际路径与缓存摘录 |
 | E6 源码检索 | 仅选外部源码目录，未配置 SDK 或 west 也能查找 `include/zephyr/kernel.h`，按内容搜索并打开到行。切换到第二棵源码树后，结果均来自新根，不能越界写入 | 两组结果的绝对路径与行号 |
 | E7 环境切换 | 两套命名环境分别关联构建配置。切换后检查新终端与实际构建路径，原终端保留原标识。故意混用工作区与源码或复用冲突缓存，提示修正并阻断错误构建和烧录，原目录保持完整 | 快照、错误信息与调用次数 |
 | D1 编辑 | 从文件树打开 C、头文件和 prj.conf。检查 C 高亮、查找替换、多光标、撤销重做、跳转与标签切换。中文输入法组词、取消和提交均无重复。Ctrl+S 后重开内容一致 | 操作录像或自动断言 |
 | D2 保存保护 | 分别使用 UTF-8 有无 BOM、LF 和 CRLF。除编辑区域外字节保持一致。外部修改、写保护、关闭未保存标签均不能静默丢失内容 | 文件差异与提示 |
 | B1 配置 | 搜索并选择 nucleo_g474re，建立两套不同构建目录的配置，复制、改名、切换、重启、删除。实际命令跟随选择，删除配置保留产物 | 配置与参数对照 |
-| B2 构建 | 空目录首次构建和无修改增量构建都成功。实时可见日志，退出码为 0，板卡、应用、ELF、HEX 和 runner 一致。错误板卡缓存或非空未知目录必须阻断，不清空目录 | 两份构建日志、缓存、产物摘要 |
+| B2 构建 | 空目录首次构建和无修改增量构建都成功。实时可见日志，退出码为 0，板卡、应用、ELF、HEX 和 runner 一致。错误板名、错误 SoC 后缀、复制来的缓存、非空未知目录必须阻断，不清空目录。空 HEX、校验和或内容不符、runner 未知时不得显示烧录就绪 | 两份构建日志、缓存、产物摘要 |
 | B3 编译失败 | 保留旧 HEX，在副本引入已知 C 语法错误后点 Flash。能从日志跳到对应文件行，状态失败，runner 调用 0 次。修复后可重试 | 退出码、诊断位置、调用计数 |
-| B4 取消与竞争 | 模拟长构建，重复点击不启动第二条任务。取消后 5 秒内回收受管进程树，能再次构建。构建中再编辑或在烧录前替换 HEX，禁止继续烧录 | 进程树、状态转移和调用记录 |
+| B4 取消与竞争 | 在环境探测期间取消，不得继续启动构建。长构建重复点击不启动第二条任务。取消后 5 秒内回收受管进程树，首次新建目录在缓存产生前取消可原路径重试。构建中再编辑或在烧录前替换 HEX，禁止继续烧录 | 进程树、状态转移和调用记录 |
+| B5 日志目录 | 用 `node tests/logs.mjs` 验证中文空格路径、错误输入、重启和恢复默认。切换目录后旧任务仍可查看，新任务的编译和烧录日志使用同一新目录。日志写入不误触发工程变化检测 | 设置截图与两段日志路径 |
 | T1 终端 | 在内置 PowerShell 验证工作目录、Python、west topdir。测试输入回显、窗口缩放、Ctrl+C、退出重开。关闭终端不影响正在运行的 IDE 构建 | PTY 记录 |
 | S1 串口 | 枚举、连接、清屏、导出、断开再连接。模拟占用及 USB 拔插，显示明确原因，释放句柄，不跳到其他端口。复连后能收新数据 | 导出文件及端口事件 |
+| F0 写入保护 | 确认前取消、改写 HEX、修改工程文件或环境后，模拟 runner 调用均为 0。成功时只调用一次，参数包含同一目录、禁止重建、指定 runner 与手选 CLI，状态为待串口验证 | 调用次数、命令和两个阶段的日志 |
 | F1 烧录失败 | 模拟无探针、runner 非零退出和中途断连。界面保留错误及退出信息，不显示验证通过，不自动重试。恢复后可由用户再次发起 | 模拟记录及失败日志 |
 
 <a id="performance"></a>
@@ -133,6 +138,23 @@ west flash -d build/sylph_ecu_a --no-rebuild -r stm32cubeprogrammer
 6. **收尾**　导出两轮日志，断开串口，检查原仓库无改动。记录测试板最终留存的固件版本。若测试约定要求恢复原固件，使用此前核实的基线镜像恢复并再次确认。
 
 ## 5. 阶段验收记录
+
+<a id="p5-results"></a>
+
+**P5 用户实板验收。** 用户确认 MiniECU ECU A 在 NUCLEO-G474RE 上首次编译、增量编译和其余实板流程通过。实际构建目录为 `build/sylph__ecu_a`。本机原日志位于 `%LOCALAPPDATA%\sylph-ide\logs`，首次构建 `task-1-1798539878985.log` 生成 ELF，增量 `task-2-1798540006591.log` 无需重编，`task-8-flash-1798540197625.log` 记录下载完成与复位。双标记与串口结果按用户反馈记录，未独立核对两轮串口原文及 HEX 摘要。
+
+**P5 软件回归。** Windows x64 Release（未打包），沿用下方 P4.1 的 MiniECU 隔离副本。Rust 18 项测试、格式、Clippy、Svelte 检查及编辑器、窗口和工程回归通过。原 ECU A 四个文件 SHA-256 未变。
+
+- **E5、B5**　实板反馈修订后，已选虚拟环境 Python 不再提示系统副本。日志目录设置、重启持久化、恢复默认和错误输入通过。真实增量编译与模拟烧录两份日志落在同一自选目录，切换后旧任务仍能查看。同目录新增源码仍会阻止模拟烧录。
+
+- **F0–F1**　真实 west 编译，烧录阶段使用记录参数的模拟 west。取消、替换 HEX、改写 `.config`、外部工程写入及编译失败均未调用模拟 runner。无探针、断连和成功分别只调用一次，退出码为 7、8、0。已核对手选 CLI、构建目录和禁止重建参数，成功后仍提示待串口验证。
+- **T1**　桌面 PowerShell 已验证信任拦截、工作目录、Python 3.12.10、west topdir、Ctrl+C、隐藏、缩放和退出重开。构建期间切到终端并结束会话，IDE 的 MiniECU 增量构建仍以 0 退出。探测页正确显示 STM32CubeProgrammer v2.23.0。
+- **S1**　Rust 模拟流与 Edge 模拟端口覆盖占用、分包中文、收发、清屏、截断、导出文本、拔出及重连。自动化未操作真实设备。
+- 本机证据位于 `src-tauri/target/p41-my89ep6y` 的 `confirm-p5.png`、`mocked-p5.png`、`terminal-p5.png`、`serial-p5.png` 和 `mock-p5/calls.log`。
+
+<a id="p41-results"></a>
+
+**P4.1 构建回归。** Windows x64 Release，MiniECU `d419d33` 工作树 `firmware/ecu_a` 隔离副本，Zephyr 4.5.99，SDK 1.0.1。手选无效 Python 和 west 时阻断，独立指定的 Ninja 与实际缓存一致。最终版探测取消 162 ms、构建取消 189 ms（从点击到界面结束），保留未完成目录后原路径重试成功。目标 `nucleo_g474re/stm32g474xx`。首次、增量、诊断跳转、修复重试、Clean 和 Pristine 通过。错误 SoC 后缀和复制来的缓存均被阻断。空 HEX、runner 缺失、校验和正确但数据与 ELF 不符分别阻断烧录资格，恢复后核验通过。本机证据在 `src-tauri/target/p41-my89ep6y` 的 `ready.png` 和 `empty-final.png`。Rust 12 项测试、格式检查、Clippy 和编辑器、窗口、工程回归通过。未操作实板。
 
 <a id="p3-results"></a>
 

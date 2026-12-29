@@ -6,6 +6,7 @@ const pages = {
   settings: "工作台设置",
   runtime: "运行信息",
   environment: "Zephyr 环境",
+  build: "构建配置",
 };
 export type Page = keyof typeof pages;
 export type Tab =
@@ -14,6 +15,7 @@ export type Tab =
 type CloseRequest =
   | { kind: "tab"; tab: Tab }
   | { kind: "switch"; proceed: () => void }
+  | { kind: "build"; proceed: () => void }
   | { kind: "window"; quit: () => void };
 
 export function createDocuments() {
@@ -60,6 +62,14 @@ export function createDocuments() {
 
   function page(id: Page) {
     openTab({ kind: "page", id, title: pages[id] });
+  }
+
+  // Only the display order changes. Keep the model, preview slot and MRU intact.
+  function moveTab(from: number, to: number) {
+    if (from === to || !tabs[from] || !tabs[to] || pending) return;
+    const next = tabs.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    tabs = next;
   }
 
   function keep(tab = active) {
@@ -117,6 +127,10 @@ export function createDocuments() {
       if (unsaved.length) pending = { kind: "switch", proceed };
       else proceed();
     },
+    requestBuild(proceed: () => void) {
+      if (unsaved.length) pending = { kind: "build", proceed };
+      else proceed();
+    },
     remove,
     keep,
     requestExit(quit: () => void) {
@@ -128,6 +142,7 @@ export function createDocuments() {
       if (!discard || !request) return;
       if (request.kind === "window") request.quit();
       else if (request.kind === "switch") request.proceed();
+      else if (request.kind === "build") request.proceed();
       else remove(request.tab);
     },
     cursor(row: number, col: number) { line = row; column = col; },
@@ -148,6 +163,12 @@ export function createDocuments() {
     },
     cycle(step: number) {
       if (active) activate(tabs[(tabs.indexOf(active) + step + tabs.length) % tabs.length]);
+    },
+    moveTab,
+    moveActive(step: number) {
+      if (!active) return;
+      const index = tabs.indexOf(active);
+      moveTab(index, index + step);
     },
     open, page, activate, close,
   };

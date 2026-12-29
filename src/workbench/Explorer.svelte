@@ -1,8 +1,8 @@
 <script lang="ts">
   import { tick } from "svelte";
   import {
-    ChevronRight, Cpu, Files, Folder, FolderOpen, House, Info, Keyboard, Package,
-    Search, Settings, SquareTerminal, Wrench, SlidersHorizontal,
+    ChevronRight, Files, Folder, FolderOpen, Package,
+    Search, Settings, SlidersHorizontal, Hammer,
   } from "@lucide/svelte";
   import logo from "../../assets/sylph.png";
   import { files, sample } from "./sample";
@@ -14,11 +14,10 @@
   import SearchView from "./SearchView.svelte";
   import type { Workspace } from "./workspace.svelte";
 
-  let { layout, docs, palette, ws }: {
+  let { layout, docs, ws }: {
     ws: Workspace;
     layout: Layout;
     docs: Documents;
-    palette: () => void;
   } = $props();
 
   const names = { files: "资源管理器", search: "搜索", zephyr: "Zephyr 工作台" };
@@ -71,32 +70,28 @@
   <button title="搜索 (Ctrl+Shift+F)" aria-pressed={layout.sidebar && layout.side === "search"}
     onclick={() => layout.sidebar && layout.side === "search" ? layout.toggleSidebar() : search()}><Search /></button>
   <button title="Zephyr 工作台" aria-pressed={layout.sidebar && layout.side === "zephyr"} onclick={() => select("zephyr")}><img src={logo} alt="Zephyr 工作台" /></button>
-  <button title="输出面板 (Ctrl+J)" aria-pressed={layout.output} onclick={layout.toggleOutput}><SquareTerminal /></button>
   <div class="spacer"></div>
-  <button title="运行信息" onclick={() => docs.page("runtime")}><Info /></button>
-  <button title="工作台设置 (Ctrl+,)" onclick={() => docs.page("settings")}><Settings /></button>
+  <button title="工作台设置 (Ctrl+,)" aria-label="工作台设置" aria-pressed={docs.active?.id === "settings"} onclick={() => docs.page("settings")}><Settings /></button>
 </nav>
 
 {#if layout.sidebar}
   <aside aria-label={names[layout.side]}>
     <header>
       {names[layout.side]}
-      <div class="tools">
-        <button title="命令面板 (Ctrl+Shift+P)" onclick={palette}><Keyboard /></button>
-      </div>
+      {#if ws.desktop && layout.side !== "search" && docs.active?.id !== "welcome"}
+        <div class="tools">
+          <button title="打开工程 (Ctrl+K Ctrl+O)" onclick={() => ws.ask("project")}><FolderOpen /></button>
+        </div>
+      {/if}
     </header>
     {#if layout.side === "search"}
       <SearchView {ws} {docs} bind:filters bind:this={view}/>
     {:else}
       {#if layout.side === "zephyr"}
         <details open>
-          <summary>工作台</summary>
-          <button class="row action" aria-current={docs.active?.id === "welcome" ? "page" : undefined} onclick={() => docs.page("welcome")}><House size={15} />欢迎</button>
-          <button class="row action" aria-current={docs.active?.id === "settings" ? "page" : undefined} onclick={() => docs.page("settings")}><Wrench size={15} />工作台设置</button>
+          <summary>工程配置</summary>
           <button class="row action" aria-current={docs.active?.id === "environment" ? "page" : undefined} onclick={() => docs.page("environment")}><SlidersHorizontal size={15}/>Zephyr 环境</button>
-          {#if ws.desktop}<button class="row action" onclick={() => ws.ask("project")}><FolderOpen size={15}/>打开工程…</button>{/if}
-          <button class="row action" onclick={palette}><Keyboard size={15} />命令面板</button>
-          <button class="row action" aria-current={docs.active?.id === "runtime" ? "page" : undefined} onclick={() => docs.page("runtime")}><Cpu size={15} />运行信息</button>
+          <button class="row action" aria-current={docs.active?.id === "build" ? "page" : undefined} onclick={() => docs.page("build")}><Hammer size={15}/>构建配置</button>
         </details>
       {/if}
       <details open>
@@ -115,12 +110,9 @@
       {/if}
       {#if layout.side === "zephyr"}
         <details open>
-          <summary>West 工作区</summary>
-          <button class="row action muted" title={ws.env.checks.workspace?.path ?? ""} onclick={()=>docs.page("environment")}><Folder size={15} />{ws.env.checks.workspace?.path?.split(/[\\/]/).pop() ?? "未关联工作区"}</button>
-        </details>
-        <details open>
-          <summary>工具链</summary>
-          <button class="row action muted" title={ws.env.checks.sdk?.path ?? ""} onclick={()=>docs.page("environment")}><Package size={15} />{ws.env.current?.name ?? "Zephyr SDK"} <small>{ws.env.checks.sdk?.path ? ws.env.checks.sdk.message : "未配置"}</small></button>
+          <summary>当前环境</summary>
+          <div class="row action muted" title={ws.env.checks.workspace?.path ?? ""}><Folder size={15} />West <small>{ws.env.checks.workspace?.path?.split(/[\\/]/).pop() ?? "未关联"}</small></div>
+          <div class="row action muted" title={ws.env.checks.sdk?.path ?? ""}><Package size={15} />{ws.env.current?.name ?? "Zephyr SDK"} <small>{ws.env.checks.sdk?.path ? ws.env.checks.sdk.message : "未配置"}</small></div>
         </details>
       {/if}
     {/if}

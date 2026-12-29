@@ -4,15 +4,34 @@ import type { Documents, Tab } from "./documents.svelte";
 import type { Layout } from "./layout.svelte";
 import type { EditorFile } from "./sample";
 import { createEnvironments } from "./environments.svelte";
+import { createBuild } from "./build.svelte";
 import { loadSessions, persist, rememberProject } from "./sessions";
 
 type Prompt = {kind: "project" | "copy" | Operation; path: string; value: string; file?: EditorFile};
 type Conflict = {file: EditorFile; reason: string};
+const trustStorage = "sylph.trust.v1";
+
+function loadTrusted(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(trustStorage) ?? "[]");
+    if (Array.isArray(saved)) return saved.filter((item): item is string => typeof item === "string");
+  } catch { /* Trust falls back to false in this session. */ }
+  return [];
+}
+
+function sameRoot(a: string, b: string) {
+  return a.toLowerCase() === b.toLowerCase();
+}
 
 export function createWorkspace(docs: Documents, layout: Layout, append: (text:string,error?:boolean)=>void) {
   const store = loadSessions();
   let recent = $state.raw(store.recent);
   let project = $state.raw<Scope | null>(null);
+  let trustedRoots = $state.raw<string[]>(loadTrusted());
+  let trusted = $state(false);
+  let trustOpen = $state(false);
+  let trustWaiters: ((ok: boolean) => void)[] = [];
+  let trusting = false;
   let prompt = $state.raw<Prompt>();
   let conflict = $state.raw<Conflict>();
   let loading = $state(false);
@@ -24,6 +43,19 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     if (error) layout.showOutput();
   }
   const env = createEnvironments(notify);
+  const build = createBuild({
+    docs, layout, notify,
+    askTrust: ensureTrusted,
+    getProject: () => project,
+    currentEnv: () => env.current?.name,
+    ensureSnapshot: env.ensureSnapshot,
+    matches: env.matches,
+    probeEnv: async name => {
+      const profile = env.profiles.find(p => p.name === name);
+      if (!profile) throw new Error("所选环境不存在：" + name + "；请先在「Zephyr 环境」中保存。");
+      return env.probe(profile.input);
+    },
+  });
 
   function remember() {
     if (!ready || !disk.desktop || loading) return;
@@ -54,7 +86,10 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
   }
 
   async function switchTo(path:string, startup=false) {
-    if (loading || docs.saving) return;
+    if (loading || docs.saving || build.running) {
+      if (build.running) notify("构建任务进行中，请先停止或等待完成后再切换工程", true);
+      return;
+    }
     remember();
     loading = true;
     opening++;
@@ -64,12 +99,20 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
       docs.reset();
       await tick();
       if (next) {
+        trusted = trustedRoots.some(root => sameRoot(root, next.root));
+        if (trusted) {
+          try { await disk.setTrust(next.root, true); }
+          catch { trusted = false; }
+        }
         recent = [next.root,...recent.filter(item => item.toLowerCase() !== next.root.toLowerCase())].slice(0,10);
         await env.restore(store.projects[next.root]?.environment);
+        build.loadProject(next.root);
         await restoreTabs(next);
         if (!docs.tabs.length) docs.page("welcome");
         notify("已打开工程 · " + next.root);
       } else {
+        trusted = false;
+        build.loadProject(null);
         docs.page("welcome");
         layout.showSide("zephyr");
         notify("工程已关闭");
@@ -90,8 +133,57 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
 
   function request(path: string) {
     if (loading || docs.saving || env.busy) return;
+    if (build.running) {
+      notify("构建任务进行中，请先停止或等待完成后再切换工程", true);
+      return;
+    }
     if (project?.root === path) { layout.showSide("files"); return; }
     docs.requestSwitch(() => { void switchTo(path); });
+  }
+
+  function ensureTrusted(): Promise<boolean> {
+    if (!project) return Promise.resolve(false);
+    if (trusted) return Promise.resolve(true);
+    trustOpen = true;
+    return new Promise<boolean>(resolve => { trustWaiters.push(resolve); });
+  }
+
+  async function resolveTrust(allow: boolean) {
+    const target = project;
+    const waiters = trustWaiters.splice(0);
+    if (!allow || !target) {
+      trustOpen = false;
+      trusting = false;
+      for (const done of waiters) done(false);
+      return;
+    }
+    if (trusting) return;
+    trusting = true;
+    try {
+      await disk.setTrust(target.root, true);
+      trustedRoots = [...trustedRoots.filter(root => !sameRoot(root, target.root)), target.root];
+      try { localStorage.setItem(trustStorage, JSON.stringify(trustedRoots)); }
+      catch { notify("无法保存工程信任记录，本次运行仍有效", true); }
+      trusted = true;
+      trustOpen = false;
+      notify("已信任工程 · " + target.root);
+      for (const done of waiters) done(true);
+    } catch (e) {
+      trustOpen = false;
+      notify("无法保存工程信任状态 · " + String(e), true);
+      for (const done of waiters) done(false);
+    } finally { trusting = false; }
+  }
+
+  function revokeTrust() {
+    if (!project) return;
+    const target = project;
+    trustedRoots = trustedRoots.filter(root => !sameRoot(root, target.root));
+    try { localStorage.setItem(trustStorage, JSON.stringify(trustedRoots)); }
+    catch { /* Keep session state consistent. */ }
+    trusted = false;
+    void disk.setTrust(target.root, false).catch(e => notify("撤销工程信任失败 · " + String(e), true));
+    notify("已撤销工程信任 · " + target.root);
   }
   async function start() {
     if (!disk.desktop) return;
@@ -210,13 +302,15 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
   }
 
   return {
-    env, start, remember, open, request, save, saveAll, reload, ask, submit,
+    env, build, start, remember, open, request, save, saveAll, reload, ask, submit,
     get desktop() {return disk.desktop;},
     get project() {return project;}, get recent() {return recent;},
+    get trusted() {return trusted;}, get trustOpen() {return trustOpen;},
     get revision() {return revision;}, refresh(){ revision++; },
     get loading(){return loading;},
     get prompt(){return prompt;}, get conflict(){return conflict;},
     cancel(){prompt=undefined;conflict=undefined;},
+    ensureTrusted, resolveTrust, revokeTrust,
   };
 }
 export type Workspace = ReturnType<typeof createWorkspace>;

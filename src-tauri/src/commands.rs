@@ -1,11 +1,15 @@
 use crate::{
-    environment::{self, Check},
+    build::{BuildConfig, CacheCheck},
+    environment::{self, Check, EnvSnapshot, Snapshots},
     files::{self, Document},
     search::{self, Matches},
+    sessions::{self, Emit, Input, Sessions},
+    tasks::{BuildTask, LogBatch, Tasks},
     workspace::{self, Entry, Result, Scope, Workspace},
 };
 use std::{
     collections::BTreeMap,
+    path::Path,
     sync::{atomic::Ordering, Arc},
 };
 use tauri::State;
@@ -24,6 +28,16 @@ pub fn backend_version() -> &'static str {
 }
 
 #[tauri::command]
+pub fn default_log_directory() -> String {
+    crate::task_logs::default_dir().display().to_string()
+}
+
+#[tauri::command]
+pub async fn check_log_directory(path: String) -> Result<String> {
+    blocking(move || crate::task_logs::validate(&path)).await
+}
+
+#[tauri::command]
 pub async fn pick_path(file: bool) -> Result<Option<String>> {
     blocking(move || {
         let dialog = rfd::FileDialog::new();
@@ -38,9 +52,26 @@ pub async fn pick_path(file: bool) -> Result<Option<String>> {
 }
 
 #[tauri::command]
-pub async fn activate_root(state: Shared<'_>, path: String, source: bool) -> Result<Option<Scope>> {
+pub async fn activate_root(
+    sessions: State<'_, Arc<Sessions>>,
+    state: Shared<'_>,
+    tasks: State<'_, Arc<Tasks>>,
+    path: String,
+    source: bool,
+) -> Result<Option<Scope>> {
+    if tasks.is_running() {
+        return Err("构建任务进行中，请先停止或等待完成后再切换工程或源码目录".into());
+    }
     let ws = state.inner().clone();
-    blocking(move || ws.activate(&path, source)).await
+    let io = sessions.inner().clone();
+    blocking(move || {
+        let result = ws.activate(&path, source)?;
+        if !source {
+            io.shutdown();
+        }
+        Ok(result)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -83,6 +114,226 @@ pub async fn manage_entry(
 #[tauri::command]
 pub async fn check_environment(input: BTreeMap<String, String>) -> Result<BTreeMap<String, Check>> {
     blocking(move || Ok(environment::validate(input))).await
+}
+
+#[tauri::command]
+pub async fn set_trust(
+    state: Shared<'_>,
+    sessions: State<'_, Arc<Sessions>>,
+    root: String,
+    trusted: bool,
+) -> Result<()> {
+    state.set_trusted(&root, trusted)?;
+    if !trusted {
+        let io = sessions.inner().clone();
+        blocking(move || {
+            io.shutdown();
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+type IoState<'a> = State<'a, Arc<Sessions>>;
+fn stream(channel: tauri::ipc::Channel<sessions::Event>) -> Emit {
+    Box::new(move |ev| channel.send(ev).is_ok())
+}
+
+#[derive(serde::Deserialize)]
+pub struct TerminalOptions {
+    id: String,
+    cols: u16,
+    rows: u16,
+    snapshot: Option<String>,
+    root: String,
+}
+
+#[tauri::command]
+pub async fn open_terminal(
+    state: Shared<'_>,
+    sessions: IoState<'_>,
+    snapshots: State<'_, Arc<Snapshots>>,
+    options: TerminalOptions,
+    progress: tauri::ipc::Channel<sessions::Event>,
+) -> Result<()> {
+    let ws = state.inner().clone();
+    let io = sessions.inner().clone();
+    let snapshot = options
+        .snapshot
+        .map(|id| snapshots.get(&id).ok_or("环境快照已过期，请重新探测"))
+        .transpose()?;
+    blocking(move || {
+        let project = ws
+            .trusted_project()
+            .filter(|p| p.root == options.root)
+            .ok_or("请先信任当前工程")?;
+        if let Some(env) = &snapshot {
+            if !env.build_ok {
+                return Err(env.build_message.clone());
+            }
+            environment::check_tools(env)?;
+        }
+        sessions::terminal(
+            &io.terminal,
+            options.id,
+            Path::new(&project.root),
+            snapshot.as_ref(),
+            options.cols,
+            options.rows,
+            stream(progress),
+        )?;
+        if !ws.is_trusted(&project) {
+            io.terminal.close(None);
+            return Err("工程已切换".into());
+        }
+        Ok(())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn serial_ports() -> Result<Vec<sessions::Port>> {
+    blocking(sessions::ports).await
+}
+#[tauri::command]
+pub async fn open_serial(
+    state: Shared<'_>,
+    sessions: IoState<'_>,
+    id: String,
+    port: String,
+    baud: u32,
+    progress: tauri::ipc::Channel<sessions::Event>,
+) -> Result<()> {
+    let io = sessions.inner().clone();
+    let ws = state.inner().clone();
+    let root = ws.active_project().ok();
+    blocking(move || {
+        sessions::serial(&io.serial, id, port, baud, stream(progress))?;
+        if root != ws.active_project().ok() {
+            io.serial.close(None);
+            return Err("工程已切换".into());
+        }
+        Ok(())
+    })
+    .await
+}
+#[tauri::command]
+pub fn session_input(sessions: IoState<'_>, kind: String, id: String, text: String) -> Result<()> {
+    if text.len() > 64 * 1024 {
+        return Err("单次输入不能超过 64 KiB".into());
+    }
+    sessions
+        .slot(&kind)?
+        .send(&id, Input::Write(text.into_bytes()))
+}
+#[tauri::command]
+pub fn terminal_size(sessions: IoState<'_>, id: String, cols: u16, rows: u16) -> Result<()> {
+    sessions.terminal.send(&id, Input::Resize(cols, rows))
+}
+#[tauri::command]
+pub async fn close_session(sessions: IoState<'_>, kind: String, id: String) -> Result<()> {
+    let io = sessions.inner().clone();
+    blocking(move || {
+        io.slot(&kind)?.close(Some(&id));
+        Ok(())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn export_serial(text: String) -> Result<Option<String>> {
+    blocking(move || sessions::export(text)).await
+}
+
+#[tauri::command]
+pub async fn probe_environment(
+    tasks: State<'_, Arc<Tasks>>,
+    task_id: Option<String>,
+    state: Shared<'_>,
+    snapshots: State<'_, Arc<Snapshots>>,
+    input: BTreeMap<String, String>,
+) -> Result<EnvSnapshot> {
+    let ws = state.inner().clone();
+    let store = snapshots.inner().clone();
+    let cancel = match task_id {
+        Some(id) => tasks.token(&id)?,
+        None => Arc::default(),
+    };
+    blocking(move || {
+        let project = ws
+            .trusted_project()
+            .ok_or_else(|| "当前工程尚未信任，请先确认信任后再执行工具探测".to_string())?;
+        let snapshot = environment::probe(&input, Some(Path::new(&project.root)), &cancel);
+        if cancel.load(Ordering::SeqCst) {
+            return Err("探测已取消".into());
+        }
+        Ok(store.store(snapshot))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn validate_build_config(
+    state: Shared<'_>,
+    snapshots: State<'_, Arc<Snapshots>>,
+    tasks: State<'_, Arc<Tasks>>,
+    config: BuildConfig,
+    snapshot_id: String,
+) -> Result<CacheCheck> {
+    let ws = state.inner().clone();
+    let snaps = snapshots.inner().clone();
+    let task_state = tasks.inner().clone();
+    blocking(move || task_state.validate(&snaps, &config, &snapshot_id, &ws)).await
+}
+
+#[tauri::command]
+pub async fn begin_build(
+    state: Shared<'_>,
+    tasks: State<'_, Arc<Tasks>>,
+    log_directory: Option<String>,
+) -> Result<String> {
+    state.trusted_project().ok_or("请先信任工程")?;
+    let tasks = tasks.inner().clone();
+    blocking(move || tasks.reserve(log_directory.as_deref())).await
+}
+
+#[tauri::command]
+pub fn finish_build(tasks: State<'_, Arc<Tasks>>, task_id: String) {
+    tasks.release(&task_id);
+}
+
+#[tauri::command]
+pub async fn start_build(
+    state: Shared<'_>,
+    snapshots: State<'_, Arc<Snapshots>>,
+    tasks: State<'_, Arc<Tasks>>,
+    request: crate::tasks::BuildRequest,
+    snapshot_id: String,
+    progress: tauri::ipc::Channel<LogBatch>,
+) -> Result<BuildTask> {
+    let ws = state.inner().clone();
+    let snaps = snapshots.inner().clone();
+    let task_state = tasks.inner().clone();
+    blocking(move || {
+        task_state.start(&ws, &snaps, request, &snapshot_id, move |batch| {
+            let _ = progress.send(batch);
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn cancel_build(tasks: State<'_, Arc<Tasks>>, task_id: String) -> Result<()> {
+    tasks.cancel(&task_id)
+}
+
+#[tauri::command]
+pub async fn read_build_log(
+    tasks: State<'_, Arc<Tasks>>,
+    task_id: String,
+    offset: u64,
+) -> Result<crate::tasks::LogPage> {
+    let task_state = tasks.inner().clone();
+    blocking(move || task_state.read_log(&task_id, offset)).await
 }
 
 #[tauri::command]

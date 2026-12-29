@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashSet,
     fs,
     path::{Component, Path, PathBuf},
     sync::{
@@ -28,6 +29,7 @@ struct Roots {
 #[derive(Default)]
 pub struct Workspace {
     roots: RwLock<Roots>,
+    trusted: RwLock<HashSet<String>>,
     pub search: AtomicU64,
 }
 
@@ -73,6 +75,61 @@ impl Workspace {
         }
         self.search.fetch_add(1, Ordering::SeqCst);
         Ok(next)
+    }
+
+    pub fn set_trusted(&self, path: &str, trusted: bool) -> Result<()> {
+        let target = canonical(Path::new(path.trim()))?;
+        let roots = self.roots.read().map_err(err)?;
+        let active = roots.project.as_ref().ok_or("当前未打开工程")?;
+        let active_path = canonical(Path::new(&active.root))?;
+        if !active_path
+            .to_string_lossy()
+            .eq_ignore_ascii_case(&target.to_string_lossy())
+        {
+            return Err("只能修改当前打开工程的信任状态".into());
+        }
+        drop(roots);
+        let key = active_path.to_string_lossy().to_lowercase();
+        let mut trusted_roots = self.trusted.write().map_err(err)?;
+        if trusted {
+            trusted_roots.insert(key);
+        } else {
+            trusted_roots.remove(&key);
+        }
+        Ok(())
+    }
+
+    pub fn is_trusted(&self, scope: &Scope) -> bool {
+        let Ok(roots) = self.roots.read() else {
+            return false;
+        };
+        if roots.project.as_ref() != Some(scope) {
+            return false;
+        }
+        let Ok(trusted) = self.trusted.read() else {
+            return false;
+        };
+        trusted.contains(&scope.root.to_lowercase())
+    }
+
+    pub fn trusted_project(&self) -> Option<Scope> {
+        let roots = self.roots.read().ok()?;
+        let project = roots.project.clone()?;
+        let trusted = self.trusted.read().ok()?;
+        if trusted.contains(&project.root.to_lowercase()) {
+            Some(project)
+        } else {
+            None
+        }
+    }
+
+    pub fn active_project(&self) -> Result<Scope> {
+        self.roots
+            .read()
+            .map_err(err)?
+            .project
+            .clone()
+            .ok_or_else(|| "请先打开工程".into())
     }
 
     // Check both the scope identity and the actual location. Never follow a junction on writes.
@@ -137,7 +194,7 @@ fn check_protected(roots: &Roots, path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn check_name(s: &str) -> Result<()> {
+pub(crate) fn check_name(s: &str) -> Result<()> {
     let base = s.split('.').next().unwrap_or("").trim_end().to_uppercase();
     if s.is_empty()
         || s.ends_with(['.', ' '])

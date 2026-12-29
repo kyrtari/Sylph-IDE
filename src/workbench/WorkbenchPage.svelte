@@ -1,18 +1,17 @@
 <script lang="ts">
-  import { Keyboard, RefreshCw } from "@lucide/svelte";
+  import { RefreshCw } from "@lucide/svelte";
   import type { Backend } from "../services/backend";
-  import type { Layout } from "./layout.svelte";
   import type { Preferences } from "./preferences.svelte";
+  import { disk } from "../services/workspace";
+  import LogSettings from "./LogSettings.svelte";
 
-  let { page, close, layout, prefs, backend, reading, refresh, palette }: {
+  let { page, close, prefs, backend, reading, refresh }: {
     page: "settings" | "runtime";
     close: () => void;
-    layout: Layout;
     prefs: Preferences;
     backend: Backend;
     reading: boolean;
     refresh: () => void;
-    palette: () => void;
   } = $props();
 </script>
 
@@ -45,13 +44,11 @@
         onchange={(event) => prefs.update({ wrap: event.currentTarget.checked })} />自动换行</label>
     </fieldset>
     <div class="buttons">
-      <button class="secondary" onclick={prefs.reset}>恢复默认</button>
+      <button class="secondary" onclick={prefs.reset}>重置外观与编辑器</button>
       <button class="primary" onclick={close}>完成</button>
     </div>
-    <p class={{ error: !prefs.persisted }}>{prefs.persisted ? "更改即时生效，自动保存在本机。" : "无法保存设置，本次更改仅在当前窗口生效。"}</p>
-    <h2>键盘快捷键</h2>
-    <button class="command" onclick={palette}><Keyboard size={16} />命令面板 <kbd>Ctrl+Shift+P</kbd></button>
-    <button class="command" onclick={layout.toggleFocus}>专注模式 <kbd>Ctrl+K Z</kbd></button>
+    <p class={{ error: !prefs.persisted }}>{prefs.persisted ? "外观与编辑器设置即时生效，自动保存在本机。" : "无法保存设置，本次更改仅在当前窗口生效。"}</p>
+    {#if disk.desktop}<LogSettings />{/if}
   {:else}
     <h1>运行信息</h1>
     <dl>
@@ -86,9 +83,6 @@
   .secondary { background: var(--hover); }
   .secondary:hover { background: var(--selection); }
   p { font-size: 12px; color: var(--muted); }
-  h2 { font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; margin: 20px 0 8px; }
-  .command { width: 100%; gap: 6px; padding: 5px 0; }
-  kbd { margin-left: auto; }
   dl { display: grid; grid-template-columns: 84px minmax(0, 1fr); margin-bottom: 18px; user-select: text; }
   dt, dd { padding: 9px 0; margin: 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   dt { color: var(--muted); }

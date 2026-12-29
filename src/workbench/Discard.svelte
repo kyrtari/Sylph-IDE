@@ -30,14 +30,25 @@
   {:else if docs.pending?.kind === "switch"}
     <strong id="discard-title">切换或关闭工程前有未保存的修改</strong>
     <p>{docs.unsaved.map(tab => tab.title).join("、")}</p>
+  {:else if docs.pending?.kind === "build"}
+    <strong id="discard-title">构建前有 {docs.unsaved.length} 个文件尚未保存</strong>
+    <p>{docs.unsaved.map(tab => tab.title).join("、")}</p>
   {:else if docs.pending?.kind === "tab"}
     <strong id="discard-title">{writable ? "关闭前保存 " + docs.pending.tab.title + " 的修改？" : "放弃 " + docs.pending.tab.title + " 的修改？"}</strong>
   {/if}
   <p>{writable ? "放弃后将丢失未保存的修改。" : "示例只在内存中编辑，关闭后修改将丢失。"}</p>
   <div>
     <button disabled={saving} onclick={() => finish(false)}>取消</button>
-    <button disabled={saving} onclick={() => finish(true)}>{docs.pending?.kind === "window" ? "放弃并退出" : "放弃修改"}</button>
-    {#if writable}<button disabled={saving} onclick={save}>{targets.length>1?"全部保存":"保存"}</button>{/if}
+    {#if docs.pending?.kind === "build"}
+      {#if writable}
+        <button disabled={saving} onclick={save}>全部保存并构建</button>
+      {:else}
+        <button disabled={saving} onclick={() => finish(true)}>放弃修改并构建</button>
+      {/if}
+    {:else}
+      <button disabled={saving} onclick={() => finish(true)}>{docs.pending?.kind === "window" ? "放弃并退出" : "放弃修改"}</button>
+      {#if writable}<button disabled={saving} onclick={save}>{targets.length>1?"全部保存":"保存"}</button>{/if}
+    {/if}
   </div>
 </dialog>
 

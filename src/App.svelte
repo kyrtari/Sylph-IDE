@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Cpu, FolderOpen, Lock, SquareTerminal } from "@lucide/svelte";
+  import { Cpu, FolderOpen, Hammer, Lock, SquareTerminal } from "@lucide/svelte";
   import { readBackend, type Backend } from "./services/backend";
   import { guardWindow } from "./services/closeGuard";
   import { createDocuments, type Page } from "./workbench/documents.svelte";
@@ -19,7 +19,11 @@
   import Output, { type Entry } from "./workbench/Output.svelte";
   import Palette from "./workbench/Palette.svelte";
   import Discard from "./workbench/Discard.svelte";
+  import BuildPage from "./workbench/BuildPage.svelte";
   import EnvironmentPage from "./workbench/EnvironmentPage.svelte";
+  import FlashDialog from "./workbench/FlashDialog.svelte";
+  import BuildLog from "./workbench/BuildLog.svelte";
+  import TrustDialog from "./workbench/TrustDialog.svelte";
   import WorkspaceDialog from "./workbench/WorkspaceDialog.svelte";
   import { createWorkspace } from "./workbench/workspace.svelte";
   import { base } from "./services/workspace";
@@ -58,7 +62,7 @@
     const guard = guardWindow(docs, message => {
       append(message, true);
       layout.showOutput();
-    },ws.remember,()=>docs.saving || ws.loading || ws.env.busy);
+    },ws.remember,()=>docs.saving || ws.loading || ws.env.busy || ws.build.running);
     return ()=>{window.removeEventListener("pagehide",ws.remember);guard();};
   });
 
@@ -73,7 +77,7 @@
 
 <div class="shell" inert={ws.loading} style:--left={(layout.sidebar ? layout.leftWidth : 0) + "px"}
   style:--right={(layout.right ? layout.rightWidth : 0) + "px"}>
-  <Explorer bind:this={explorer} {docs} {layout} {ws} palette={openPalette} />
+  <Explorer bind:this={explorer} {docs} {layout} {ws} />
   {#if layout.sidebar}
     <Divider label="侧边栏宽度" edge="left" min={190} max={layout.leftMax}
       value={layout.leftWidth} resize={layout.resizeLeft} />
@@ -83,20 +87,22 @@
     <EditorArea {docs} {layout} {prefs} {ws}>
       {#snippet children(page: Page)}
         {#if page === "welcome"}
-          <Welcome {docs} {layout} {ws} {search} palette={openPalette} />
+          <Welcome {docs} {layout} {ws} />
         {:else if page === "environment"}
-          <EnvironmentPage env={ws.env} applied={ws.remember}/>
+          <EnvironmentPage env={ws.env} ws={ws} applied={ws.remember}/>
+        {:else if page === "build"}
+          <BuildPage build={ws.build} ws={ws} env={ws.env} {docs}/>
         {:else}
-          <WorkbenchPage {page} {layout} {prefs} {backend} {reading} {refresh}
-            close={() => docs.close()} palette={openPalette} />
+          <WorkbenchPage {page} {prefs} {backend} {reading} {refresh}
+            close={() => docs.close()} />
         {/if}
       {/snippet}
     </EditorArea>
     {#if layout.output}
       <Divider label="输出高度" edge="bottom" min={80} max={layout.bottomMax}
         value={layout.outputHeight} resize={layout.resizeBottom} />
-      <Output {entries} pending={reading} {refresh} clear={() => entries = []} close={layout.toggleOutput} />
     {/if}
+      <Output {layout} {entries} pending={reading} {refresh} clear={() => entries = []} close={layout.toggleOutput} {ws} />
   </main>
 
   {#if layout.right}
@@ -107,9 +113,24 @@
 
   <footer>
     <button title="命令面板 (Ctrl+Shift+P)" onclick={openPalette}><SquareTerminal size={15} /></button>
-    <button title="显示 Zephyr 工作台" onclick={() => layout.showSide("zephyr")}>
+    <button title="欢迎与最近工程 (Ctrl+R)" onclick={() => docs.page("welcome")}>
       <FolderOpen size={14} />{ws.loading ? "正在打开…" : ws.project ? base(ws.project.root) : docs.current && !docs.current.scope ? sample : "未打开工程"}
     </button>
+    {#if ws.project}
+      <span title="当前构建配置">
+        <Hammer size={14} />{ws.build.current?.name || "构建配置"}
+      </span>
+      {#if ws.build.programming}
+        <span>烧录中，请勿断开</span>
+      {:else if ws.build.running}
+        <button class="failed" title="停止当前构建任务" onclick={() => void ws.build.stop()}>停止构建</button>
+      {:else}
+        <button title="开始增量构建 (Ctrl+Shift+B)" disabled={!ws.build.current?.board || !ws.build.current?.app || !ws.build.current?.dir}
+          onclick={() => void ws.build.run("build")}>构建</button>
+        <button title="先构建并核验，再确认烧录" disabled={!ws.build.current?.board || !ws.build.current?.app || !ws.build.current?.dir}
+          onclick={() => ws.build.run("flash")}>Flash</button>
+      {/if}
+    {/if}
     {#if shortcuts.pending}
       <span role="status">已按 Ctrl+K，等待下一键…</span>
     {:else if layout.focused}
@@ -139,6 +160,9 @@
 {#if ws.prompt || ws.conflict}
   {#key ws.prompt ?? ws.conflict}<WorkspaceDialog {ws}/>{/key}
 {/if}
+{#if ws.build.confirmation}<FlashDialog build={ws.build} task={ws.build.confirmation} />{/if}
+{#if ws.build.fullLog}<BuildLog build={ws.build} />{/if}
+{#if ws.trustOpen}<TrustDialog {ws}/>{/if}
 
 <style>
   .shell {

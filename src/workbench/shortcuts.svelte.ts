@@ -27,6 +27,7 @@ export function createShortcuts(commands: Command[], palette: () => void, exitFo
 
     const key = (event.ctrlKey ? "CTRL+" : "") + (event.shiftKey ? "SHIFT+" : "") +
       (event.altKey ? "ALT+" : "") + event.key.toUpperCase();
+    if (event.target instanceof HTMLElement && event.target.closest(".xterm") && key !== "CTRL+`") return;
     const inEditor = event.target instanceof HTMLElement && !!event.target.closest(".monaco-editor");
     const typing = event.target instanceof HTMLElement && !inEditor &&
       (event.target.isContentEditable || event.target.matches("input, textarea, select"));

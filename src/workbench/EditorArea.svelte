@@ -1,7 +1,8 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
-  import { Cpu, House, Maximize, Minimize, PanelBottom, PanelLeft, PanelRight, Settings, X } from "@lucide/svelte";
+  import { Cpu, Hammer, House, Maximize, Minimize, PanelBottom, PanelLeft, PanelRight, Settings, X } from "@lucide/svelte";
   import FileIcon from "./FileIcon.svelte";
+  import { tabDrag } from "./tabDrag";
   import type { Layout } from "./layout.svelte";
   import type { Documents, Tab, Page } from "./documents.svelte";
   import type { Preferences } from "./preferences.svelte";
@@ -15,12 +16,14 @@
     prefs: Preferences;
     children: Snippet<[Page]>;
   } = $props();
-  const icons = { welcome: House, settings: Settings, runtime: Cpu, environment: Settings };
+  const icons = { welcome: House, settings: Settings, runtime: Cpu, environment: Settings, build: Hammer };
   let tabs: HTMLDivElement;
   let mounted = false;
+  const activeIndex = $derived(docs.active ? docs.tabs.indexOf(docs.active) : -1);
 
   $effect(() => {
     const active = docs.active;
+    if (activeIndex < 0) return;
     const focus = mounted;
     mounted = true;
     void tick().then(() => {
@@ -49,7 +52,7 @@
 
 <div class="editor">
   <header class="tabbar">
-    <div class="tabs" bind:this={tabs} onwheel={scrollTabs}>
+    <div class="tabs" bind:this={tabs} onwheel={scrollTabs} {@attach node => tabDrag(node, docs.moveTab)}>
       {#each docs.tabs as tab (tab.id)}
         <div class={["tab", { active: docs.active === tab, dirty: docs.modified(tab), preview: docs.preview === tab }]}>
           <button class="name" title={(tab.kind === "file" ? tab.file.path : tab.title) + (docs.preview === tab ? "（预览，双击保留）" : "")}
@@ -93,7 +96,11 @@
 <style>
   .editor { grid-area: 1/1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .tabs { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
-  .tab .name { height: 100%; padding: 0 10px; gap: 6px; }
+  .tab .name { height: 100%; padding: 0 10px; gap: 6px; touch-action: pan-y; }
+  .tabs:global(.sorting), .tabs:global(.sorting) button { cursor: grabbing; }
+  .tab:global(.moving) { opacity: .55; }
+  .tab:global([data-drop="before"]) { box-shadow: inset 3px 0 var(--accent); }
+  .tab:global([data-drop="after"]) { box-shadow: inset -3px 0 var(--accent); }
   .preview .name { font-style: italic; }
   .tab .close { opacity: 0; padding: 2px; }
   .dirty .close { opacity: 1; position: relative; }

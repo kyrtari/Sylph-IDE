@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [技术栈](01-technology.md) · [架构](02-architecture.md) · [验收用例](03-acceptance.md)
 
-**P3 已完成 Windows Release 构建和[自动化验证](03-acceptance.md#p3-results)，下一阶段为 P4 编译构建。** 按整阶段交付，原型目标为 v0.2.0 Alpha，在 Windows 上用 MiniECU 隔离副本和 NUCLEO-G474RE 完成编辑、编译、烧录和串口验证。
+**P5 实板流程已由用户验证通过。** Python 路径提示与日志目录设置已完成软件回归，见[验收记录](03-acceptance.md#p5-results)。下一步评估 v0.2.0 Alpha 发布条件。完整性能验收与版本发布单独记录。
 
 ## 开发工具链
 
@@ -29,7 +29,7 @@ AI 按已授权范围执行构建与测试并汇报结果，用户审核和阶�
 | P1–P2 工作台 | 已接入按需加载的 Monaco、文档模型、预览与保留、关闭保护及右栏框架 | [工作台和编辑器回归](03-acceptance.md#p2b) |
 | P3 真实工程与开发环境 | 单工程文件树、读写与冲突保护、最近工程与会话恢复、手选命名环境及静态校验、Zephyr 源码浏览和检索 | W4、D1–D2、E3–E6 的文件与路径部分。切换、重启、外部修改和隔离副本验证 |
 | P4 编译构建 | 环境进程探测、板卡与构建配置、Build / Pristine / Clean / Stop、日志诊断跳转、产物及基础 Flash / RAM 统计 | E1–E7 的进程部分、B1–B4。构建 MiniECU，定位错误并重试。清理只针对核验过的构建目录 |
-| P5 设备联调 | Flash、Build & Flash、PowerShell PTY、串口收发与日志。先用模拟 runner 验证误刷保护 | T1、S1、F1。单独授权后实板完成 H1 双标记闭环，达到 Alpha 目标 |
+| P5 设备联调 | Flash、Build & Flash、PowerShell PTY、串口收发与日志 | T1、S1、F0–F1、H1。模拟 runner 验证误刷保护，实板验证 MiniECU |
 | P6 智能编辑与辅助 | clangd 补全、跳转、引用与诊断，分批接入[右栏工具](02-architecture.md#tools) | 使用当前构建配置验证跳转和查询结果 |
 | P7 调试与正式发布 | GDB、断点、寄存器与调用栈，异常恢复、性能调优、安装包 | 整体复测与[性能预算](03-acceptance.md#performance)，发布稳定版 |
 
