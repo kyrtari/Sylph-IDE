@@ -70,11 +70,11 @@
 <style>
   .body { flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 48px); overflow: auto; }
   h1 { font-size: 21px; font-weight: 600; margin: 0 0 17px; }
-  fieldset { border: 1px solid var(--line); min-inline-size: 0; padding: 4px 12px 10px; margin: 0 0 12px; }
-  legend { padding: 0 5px; }
+  fieldset { border:0; border-top:1px solid var(--line); min-inline-size: 0; padding: 10px 0; margin: 0 0 12px; }
+  legend { padding: 0 12px 0 0; font-weight:600; }
   label { display: flex; align-items: center; gap: 7px; min-height: 28px; cursor: pointer; }
   label:has(select) { display: block; margin: 1px 0 6px; }
-  select { width: 100%; display: block; margin: 4px 0; height: 27px; padding: 0 5px; }
+  select { width: 100%; display: block; margin: 4px 0; height: 33px; padding: 0 5px; }
   input { accent-color: var(--accent); margin: 0; }
   .buttons { display: flex; gap: 8px; }
   .primary, .secondary { padding: 5px 12px; gap: 6px; }

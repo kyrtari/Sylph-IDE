@@ -5,7 +5,16 @@
   import {openSession,type Session} from "../services/sessions";
   import type {Workspace} from "./workspace.svelte";
 
-  let {ws,visible}:{ws:Workspace;visible:boolean}=$props();
+  let {ws,visible,dark}:{ws:Workspace;visible:boolean;dark:boolean}=$props();
+  function palette(dark: boolean) {
+    return dark
+      ? {background:"#10191f",foreground:"#d7e5e9",cursor:"#60d9bc",selectionBackground:"#235256"}
+      : {background:"#ffffff",foreground:"#18253a",cursor:"#00786b",selectionBackground:"#bde5e1"};
+  }
+  $effect(()=>{
+    const theme = palette(dark);
+    if (terminal) terminal.options.theme = theme;
+  });
   let host:HTMLDivElement;
   let terminal:Terminal|undefined;
   let fit:FitAddon|undefined;
@@ -37,7 +46,7 @@
       if(disposed || ws.project?.root!==root || !ws.trusted)return;
       if(!terminal){
         terminal=new Terminal({fontFamily:'Consolas, "Microsoft YaHei UI", monospace',fontSize:13,scrollback:3000,cursorBlink:true,
-          theme:{background:"#18202b",foreground:"#e2e8f0",cursor:"#8dbdff",selectionBackground:"#37587c"}});
+          theme:palette(dark),minimumContrastRatio:4.5});
         fit=new FitAddon();
         terminal.loadAddon(fit);
         terminal.open(host);
@@ -84,9 +93,9 @@
   <div class="host" bind:this={host}></div>
 </div>
 <style>
-  .panel{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:#18202b}
+  .panel{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--canvas)}
   .hidden{display:none}
-  .bar{display:flex;align-items:center;padding:3px 10px;gap:10px;background:var(--panel);font-size:12px;min-height:30px}
+  .bar{display:flex;overflow-x:auto;white-space:nowrap;align-items:center;padding:3px 10px;gap:10px;background:var(--panel);font-size:12px;min-height:30px}
   span{color:var(--muted);overflow-wrap:anywhere}.msg{flex:1}.start,button:hover{color:var(--accent)}
   button{white-space:nowrap;padding:3px 6px} .host{min-height:0;overflow:hidden;padding:6px 8px;}
   .host :global(.xterm){height:100%}

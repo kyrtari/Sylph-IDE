@@ -165,10 +165,11 @@
   .notice { color: var(--soft); background: var(--panel); border: 1px solid var(--line); padding: 7px 10px; font-size: 12px; }
   fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
   .row, footer { display: flex; gap: 5px; align-items: center; }
-  .profiles { padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
+  .profiles { flex-wrap:wrap; padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
   .field { margin: 12px 0; }
+  .profiles select, .profiles input { min-width:105px; }
   label { display: block; margin: 0 0 4px; }
-  input, select { min-width: 0; flex: 1; padding: 4px 6px; height: 29px; }
+  input, select { min-width: 0; flex: 1; padding: 4px 6px; height: 32px; background:var(--field); }
   button { background: var(--panel); border: 1px solid var(--line); padding: 5px 9px; gap: 4px; min-height: 29px; }
   button:hover:not(:disabled) { background: var(--selection); }
   .candidate { background: transparent; border: none; color: var(--accent); white-space: normal; overflow-wrap: anywhere; }

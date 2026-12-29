@@ -18,7 +18,7 @@ try {
   await page.locator(".tab.preview").waitFor();
   assert.equal(await page.locator(".tab.dirty").count(), 2);
   assert.equal(await page.getByText("窗口关闭保护初始化失败", {exact:false}).count(), 0);
-  requestClose();
+  await page.getByTitle("关闭窗口",{exact:true}).click();
   const prompt = page.getByRole("dialog");
   await prompt.getByText("main.c、prj.conf").waitFor();
   await prompt.getByRole("button", {name:"取消"}).click();

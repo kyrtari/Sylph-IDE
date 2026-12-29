@@ -52,6 +52,15 @@ try {
   }),[115200,"TEST"]);
   const log = page.locator('pre[aria-label="串口接收"]');
   await log.filter({hasText:"ECU_A 正常"}).waitFor();
+  await page.getByTitle("移至右侧").click();
+  await page.locator(".docked").waitFor();
+  await page.setViewportSize({width:780,height:620});
+  await button("断开").waitFor();
+  await page.keyboard.press("Control+j");
+  await page.keyboard.press("Control+j");
+  await log.filter({hasText:"ECU_A 正常"}).waitFor();
+  await page.getByTitle("移至底部").click();
+  assert.equal(await page.evaluate(()=>window.serial.closed),0);
   await page.getByLabel("发送文本").fill("ping");
   await button("发送").click();
   assert.equal(await page.evaluate(()=>window.serial.sent),"ping\r\n");

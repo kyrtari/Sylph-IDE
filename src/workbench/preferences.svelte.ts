@@ -1,7 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-const defaults = { dark: false, fontSize: 14, numbers: true, wrap: false, highlight: true };
+const defaults = { dark: true, fontSize: 15, numbers: true, wrap: false, highlight: true };
 const key = "sylph.appearance.v1";
 
 function read() {
@@ -32,7 +32,7 @@ export function createPreferences() {
     }
   });
 
-  $effect(() => {
+  $effect.pre(() => {
     const theme = values.dark ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
     if (isTauri()) {

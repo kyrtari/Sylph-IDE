@@ -25,7 +25,7 @@ function view(page) {
   const lines = page.locator(".view-lines");
   const code = text => page.waitForFunction(t=>document.querySelector(".view-lines")?.textContent.includes(t),text);
   const btn = name => page.getByRole("button",{name,exact:true}).first();
-  const caption = name => page.locator("footer").getByText(name,{exact:true});
+  const caption = name => page.locator(".project, footer").getByText(name,{exact:true});
   const dialog = page.getByRole("dialog");
   const submit = async value => {
     await dialog.getByRole("textbox").fill(value);

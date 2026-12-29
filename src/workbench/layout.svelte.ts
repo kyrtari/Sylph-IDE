@@ -6,24 +6,26 @@ export function createLayout() {
   let side = $state<SideView>("zephyr");
   let leftOpen = $state(true);
   let rightOpen = $state(false);
+  let docked = $state(false);
   let output = $state(true);
   let panel = $state<"workbench" | "build" | "terminal" | "serial">("workbench");
   let focused = $state(false);
   let preferLeft = $state(true);
-  let leftWidth = $state(244);
-  let rightWidth = $state(324);
-  let outputHeight = $state(144);
+  let leftWidth = $state(252);
+  let rightWidth = $state(392);
+  let outputHeight = $state(201);
 
   // Keep an editor column even when the window is narrower than both docks.
   const bothFit = $derived(width >= 975);
-  const left = $derived(!focused && leftOpen && (!rightOpen || bothFit || preferLeft));
-  const right = $derived(!focused && rightOpen && (!leftOpen || bothFit || !preferLeft));
-  const available = $derived(Math.max(270, width - 46 - 374));
+  const wantsRight = $derived(rightOpen || (docked && output));
+  const left = $derived(!focused && leftOpen && (!wantsRight || bothFit || preferLeft));
+  const right = $derived(!focused && wantsRight && (!leftOpen || bothFit || !preferLeft));
+  const available = $derived(Math.max(270, width - 49 - 374));
   const leftMax = $derived(Math.min(430, available - (right ? 270 : 0)));
   const actualLeft = $derived(Math.min(leftWidth, leftMax));
   const rightMax = $derived(Math.min(540, available - (left ? actualLeft : 0)));
   const actualRight = $derived(Math.min(rightWidth, rightMax));
-  const bottomMax = $derived(Math.max(80, Math.min(500, height - 268)));
+  const bottomMax = $derived(Math.max(80, Math.min(500, height - 316)));
 
   function showSide(view: SideView) {
     focused = false;
@@ -34,44 +36,54 @@ export function createLayout() {
   function showTools() {
     focused = false;
     preferLeft = false;
+    docked = false;
     rightOpen = true;
   }
 
   function openPanel(name:typeof panel) {
     panel=name;
+    if (docked) preferLeft=false;
     focused=false;
     output=true;
-    if (name==="terminal" || name==="serial") outputHeight=Math.max(230,outputHeight);
   }
   return {
     openPanel,
     get panel(){return panel;},
     toggleTerminal(){
-      if(panel==="terminal" && output && !focused) output=false;
+      if(panel==="terminal" && output && !focused && (!docked || right)) output=false;
       else openPanel("terminal");
     },
     snapshot() { return {side,leftOpen,output,leftWidth,rightWidth,outputHeight}; },
     restore(value?: Partial<{side:SideView;leftOpen:boolean;output:boolean;leftWidth:number;rightWidth:number;outputHeight:number}>) {
       focused = false;
       panel = "workbench";
+      docked = false;
       rightOpen = false;
       side = value?.side === "files" ? "files" : "zephyr";
       leftOpen = value?.leftOpen ?? true;
       output = value?.output ?? true;
-      leftWidth = Math.max(190, Number(value?.leftWidth) || 244);
-      rightWidth = Math.max(270, Number(value?.rightWidth) || 324);
-      outputHeight = Math.max(80, Number(value?.outputHeight) || 144);
+      leftWidth = Math.max(190, Number(value?.leftWidth) || 252);
+      rightWidth = Math.max(270, Number(value?.rightWidth) || 392);
+      outputHeight = Math.max(80, Number(value?.outputHeight) || 201);
     },
     get side() { return side; },
     get sidebar() { return left; },
     get right() { return right; },
-    get output() { return output && !focused; },
+    get docked() { return docked; },
+    get tools() { return right && rightOpen; },
+    get output() { return output && !focused && (!docked || right); },
+    moveOutput() {
+      docked = !docked;
+      rightOpen = false;
+      preferLeft = !docked;
+    },
     get focused() { return focused; },
     get leftWidth() { return actualLeft; },
     get rightWidth() { return actualRight; },
-    get outputHeight() { return Math.min(outputHeight, bottomMax); },
+    get outputHeight() { return Math.min(Math.max(outputHeight, this.bottomMin), bottomMax); },
     get leftMax() { return Math.min(430, available - (right ? actualRight : 0)); },
     get rightMax() { return rightMax; },
+    get bottomMin() { return panel === "serial" ? Math.min(195, bottomMax) : panel === "terminal" ? 140 : 80; },
     get bottomMax() { return bottomMax; },
     resizeLeft(n: number) { leftWidth = n; },
     resizeRight(n: number) { rightWidth = n; },
@@ -87,15 +99,17 @@ export function createLayout() {
       else showSide(side);
     },
     toggleTools() {
-      if (right) rightOpen = false;
+      if (right && rightOpen) rightOpen = false;
       else showTools();
     },
     toggleOutput() {
-      output = focused || !output;
+      output = focused || !output || (docked && !right);
+      if (docked && output) preferLeft = false;
       focused = false;
     },
     toggleFocus() { focused = !focused; },
     showOutput() {
+      if (docked) preferLeft = false;
       output = true;
       focused = false;
     },

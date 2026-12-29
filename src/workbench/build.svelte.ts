@@ -89,7 +89,17 @@ export function createBuild(deps: {
 
   const current = $derived(configs.find(item => item.name === activeName) ?? configs[0]);
 
+  // A configuration draft follows the project across editor tabs. Never run
+  // a different saved configuration while the toolbar is showing edits.
+  let draft = $state(emptyConfig());
+  const edited = $derived(!!current && Object.keys(current).some(key =>
+    draft[key as keyof BuildConfig] !== current[key as keyof BuildConfig]));
+  function resetDraft() {
+    draft = current ? { ...current } : emptyConfig();
+  }
+
   function persist() {
+    resetDraft();
     if (!projectRoot) return;
     store.projects[projectRoot] = { active: activeName, configs: [...configs] };
     try {
@@ -120,12 +130,14 @@ export function createBuild(deps: {
     if (!root) {
       configs = [];
       activeName = "";
+      resetDraft();
       return;
     }
     const saved = store.projects[root];
     if (saved && Array.isArray(saved.configs) && saved.configs.length) {
       configs = saved.configs.map(item => normalizeConfig({ ...emptyConfig(), ...item }));
       activeName = configs.some(item => item.name === saved.active) ? saved.active : configs[0].name;
+      resetDraft();
     } else {
       const initial: BuildConfig = {
         name: "默认配置",
@@ -338,6 +350,10 @@ export function createBuild(deps: {
       return;
     }
     if (running || action === "program") return;
+    if (edited || validating || probing) {
+      deps.docs.page("build");
+      return;
+    }
     if (!current) {
       deps.notify("请先创建构建配置", true);
       return;
@@ -383,7 +399,9 @@ export function createBuild(deps: {
   }
 
   return {
-    loadProject, select, saveConfig, addConfig, copyConfig, removeConfig,
+    get draft() { return draft; },
+    get edited() { return edited; },
+    resetDraft, loadProject, select, saveConfig, addConfig, copyConfig, removeConfig,
     probe, validate, run, stop, clearLogs, readFullLog, confirmFlash,
     get confirmation() { return confirmation; },
     get compileLog() { return compileLog; },

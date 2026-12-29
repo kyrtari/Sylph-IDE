@@ -83,7 +83,7 @@
 <style>
   .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .surface { min-height: 0; flex: 1; overflow: hidden; }
-  .crumbs { display: flex; align-items: center; gap: 5px; padding: 0 12px 0 16px; height: 26px; flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .crumbs { display: flex; align-items: center; gap: 5px; padding: 0 12px 0 16px; height: 32px; border-bottom: 1px solid var(--line); flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
   .crumbs span { margin-left: auto; }
   b { font-weight: 400; }
   small { color: var(--accent); font-size: 12px; margin-left: 6px; }

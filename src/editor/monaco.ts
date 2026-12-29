@@ -38,9 +38,34 @@ type Buffer = {
   simple?: string;
 };
 
+// Register both palettes in the lazy editor chunk, using the same tokens as the shell.
+function usePalette(dark: boolean) {
+  const name = dark ? "sylph-dark" : "sylph-light";
+  const style = getComputedStyle(document.documentElement);
+  const color = (key: string) => style.getPropertyValue("--" + key).trim();
+  editor.defineTheme(name, {
+    base: dark ? "vs-dark" : "vs",
+    inherit: true,
+    rules: [
+      ["comment", "gutter"], ["keyword", "purple"], ["keyword.directive", "blue"],
+      ["type", "teal"], ["string", "folder"], ["string.escape", "number"],
+      ["number", "number"], ["delimiter", "text"], ["operator", "soft"],
+    ].map(([token, key]) => ({token, foreground: color(key).slice(1)})),
+    colors: {
+      "editor.background": color("canvas"), "editor.foreground": color("text"),
+      "editorLineNumber.foreground": color("gutter"), "editorLineNumber.activeForeground": color("text"),
+      "editorCursor.foreground": color("accent"), "editor.lineHighlightBackground": color("highlight"),
+      "editor.lineHighlightBorder": "#00000000", "editor.selectionBackground": dark ? "#235256" : "#bde5e1",
+      "editorIndentGuide.background1": color("line"), "editorIndentGuide.activeBackground1": color("border"),
+      "editorWidget.background": color("panel"), "editorWidget.border": color("border"),
+      "focusBorder": color("accent"),
+    },
+  });
+  editor.setTheme(name);
+}
+
 function appearance(settings: Preferences["values"], simple: boolean): editor.IStandaloneEditorConstructionOptions {
   return {
-    theme: settings.dark ? "vs-dark" : "vs",
     fontSize: settings.fontSize,
     lineHeight: Math.round(settings.fontSize * 1.55),
     lineNumbers: settings.numbers ? "on" : "off",
@@ -57,6 +82,7 @@ function appearance(settings: Preferences["values"], simple: boolean): editor.IS
 }
 
 export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () => void, projectActions: { open:()=>void; close:()=>void; save:()=>void }) {
+  let appliedDark: boolean | undefined;
   const buffers = new Map<string, Buffer>();
   let current: Buffer | undefined;
   const widget = editor.create(host, {
@@ -67,7 +93,7 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     stickyScroll: { enabled: false },
     scrollBeyondLastLine: false,
     lineNumbersMinChars: 3,
-    padding: { top: 4 },
+    padding: { top: 9 },
     scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
     quickSuggestions: false,
     wordBasedSuggestions: "off",
@@ -162,6 +188,10 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
       docs.changed(file, buffer.model.getAlternativeVersionId() !== id);
     },
     configure(settings: Preferences["values"], simple: boolean) {
+      if (appliedDark !== settings.dark) {
+        usePalette(settings.dark);
+        appliedDark = settings.dark;
+      }
       widget.updateOptions(appearance(settings, simple));
     },
     lines(file: EditorFile) { return buffers.get(file.path)?.model.getLinesContent() ?? file.lines; },

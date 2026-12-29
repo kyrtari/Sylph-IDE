@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [技术栈](01-technology.md) · [架构](02-architecture.md) · [验收用例](03-acceptance.md)
 
-**P5 实板流程已由用户验证通过。** Python 路径提示与日志目录设置已完成软件回归，见[验收记录](03-acceptance.md#p5-results)。下一步评估 v0.2.0 Alpha 发布条件。完整性能验收与版本发布单独记录。
+**P5 实板流程已由用户验证通过。** Python 路径提示与日志目录设置已完成软件回归，见[验收记录](03-acceptance.md#p5-results)。当前进行工作台改版，用户审阅通过后再启动 P5.1，评估 v0.2.0 Alpha 发布条件。完整性能验收与版本发布单独记录。
 
 ## 开发工具链
 

@@ -22,7 +22,7 @@ await runDesktop(join(root,"profile"), async (page, close) => {
   await press("Control+o");
   await page.getByRole("textbox",{name:"打开工程"}).fill(project);
   await button("打开").click();
-  await page.locator("footer").getByText("shell sample",{exact:true}).waitFor();
+  await page.locator(".project").getByText("shell sample",{exact:true}).waitFor();
   await press("Control+`");
   await launch.click();
   await button("暂不信任").click();
@@ -36,6 +36,13 @@ await runDesktop(join(root,"profile"), async (page, close) => {
   await delay(400);
   await type("6*177");
   await wait("1062",6000);
+  await page.getByTitle("移至右侧").click();
+  await page.locator(".docked .xterm").waitFor();
+  await page.locator(".xterm-helper-textarea").focus();
+  await type("7*179");
+  await wait("1253",6000);
+  await page.getByTitle("移至底部").click();
+  await wait("1253");
   await press("Control+`");
   await button("结束终端").waitFor({state:"hidden"});
   await press("Control+`");
@@ -49,6 +56,6 @@ await runDesktop(join(root,"profile"), async (page, close) => {
   await wait("shell sample>");
   await button("结束终端").click();
   await launch.waitFor();
-  console.log("PASS PowerShell trust, cwd, Ctrl+C, hide, resize, exit and restart");
+  console.log("PASS PowerShell trust, cwd, Ctrl+C, dock, hide, resize, exit and restart");
   close();
 });

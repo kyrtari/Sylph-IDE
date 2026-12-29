@@ -3,15 +3,16 @@
 </script>
 
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import type { Layout } from "./layout.svelte";
   import TerminalPanel from "./TerminalPanel.svelte";
   import SerialPanel from "./SerialPanel.svelte";
-  import { RefreshCw, ScrollText, Trash2, X } from "@lucide/svelte";
+  import { PanelBottom, PanelRight, RefreshCw, ScrollText, Trash2, X } from "@lucide/svelte";
   import type { Workspace } from "./workspace.svelte";
   import type { Diagnostic } from "../services/build";
 
-  let { entries, pending, refresh, clear, close, ws, layout }: {
+  let { dark, entries, pending, refresh, clear, close, ws, layout }: {
+    dark: boolean;
     layout: Layout;
     entries: Entry[];
     pending: boolean;
@@ -26,7 +27,7 @@
   let buildLog = $state<HTMLDivElement>();
 
   $effect(() => {
-    if (ws.build.running) layout.openPanel("build");
+    if (ws.build.running) untrack(() => layout.openPanel("build"));
   });
 
   $effect(() => {
@@ -66,13 +67,12 @@
   }
 </script>
 
-<section aria-label="输出面板" class={{collapsed:!layout.output}}>
+<section aria-label="输出面板" class={{collapsed:!layout.output, docked:layout.docked}}>
   <header>
-    <strong>输出</strong>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected={tab === "workbench"} onclick={() => layout.openPanel("workbench")}>工作台</button>
       <button role="tab" aria-selected={tab === "build"} onclick={() => layout.openPanel("build")}>
-        构建日志{statusText() ? " · " + statusText() : ""}
+        构建日志{layout.docked && statusText() ? " · " + statusText() : ""}
       </button>
       {#if ws.desktop}
         <button role="tab" aria-selected={tab==="terminal"} onclick={()=>layout.openPanel("terminal")}>终端</button>
@@ -80,6 +80,9 @@
       {/if}
     </div>
     <div class="tools">
+      {#if tab === "build" && statusText()}
+        <span role="status" class={{error: !!ws.build.failure || ws.build.task?.status === "failed"}}>{statusText()} {ws.build.task?.config.name ?? ""}</span>
+      {/if}
       {#if tab==="build" || tab==="workbench"}
       {#if tab === "build"}
         {#if ws.build.task}
@@ -91,6 +94,9 @@
       <button title={tab === "build" ? "清空构建日志" : "清空输出"}
         disabled={tab === "build" ? !ws.build.logs.length : !entries.length} onclick={clearCurrent}><Trash2 /></button>
       {/if}
+      <button title={layout.docked ? "移至底部" : "移至右侧"} onclick={layout.moveOutput}>
+        {#if layout.docked}<PanelBottom />{:else}<PanelRight />{/if}
+      </button>
       <button title="关闭输出面板 (Ctrl+J)" onclick={close}><X /></button>
     </div>
   </header>
@@ -138,7 +144,7 @@
 
   {#if ws.desktop}
     {#key ws.project?.root}
-      <TerminalPanel {ws} visible={tab==="terminal" && layout.output}/>
+      <TerminalPanel {dark} {ws} visible={tab==="terminal" && layout.output}/>
       <SerialPanel visible={tab==="serial" && layout.output}/>
     {/key}
   {/if}
@@ -146,14 +152,22 @@
 
 <style>
   .collapsed {display:none}
-  section { grid-area: 3/1; display: grid; grid-template-rows: 31px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); position: relative; }
-  header { overflow-x:auto; white-space:nowrap;display: flex; gap: 14px; align-items: center; padding: 0 3px 0 15px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-  strong { line-height: 28px; color: var(--text); border-bottom: 2px solid var(--accent); font-weight: 500; }
+  section { grid-area: 3/4; display: grid; background:var(--panel); grid-template-columns:minmax(0,1fr); grid-template-rows: 38px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); position: relative; }
+  header { overflow-x:auto; white-space:nowrap;display: flex; gap: 14px; align-items: center; padding: 0 7px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  .docked { grid-area:1/6/4/7; border-top:0; border-left:1px solid var(--line); grid-template-rows:41px minmax(0,1fr); }
+  .tools span { max-width:17vw; overflow:hidden; text-overflow:ellipsis; margin-right:8px; }
+  .docked .tools span { display:none; }
+  .tools { position:sticky; right:0; background:var(--panel); }
+  .docked header { gap:3px; padding-left:5px; }
+  .docked .tabs { gap:0; }
+  .docked .tabs button {padding-inline:6px;}
   .tabs { display: flex; align-self: stretch; gap: 4px; }
-  .tabs button { height: 100%; padding: 0 9px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs button { border-radius:0; height: 100%; padding: 0 9px; color: var(--muted); border-bottom: 2px solid transparent; }
   .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-  .log { overflow: auto; padding: 7px 15px; font: 13px/1.6 var(--mono); user-select: text; }
+  .log { overflow: auto; padding: 9px 18px; font: 13px/1.6 var(--mono); user-select: text; }
   .line { display: flex; gap: 16px; overflow-wrap: anywhere; }
+  .docked .line { gap:7px; }
+  .docked .stream { display:none; }
   .line time { color: var(--muted); flex: none; min-width: 26px; text-align: right; }
   .line.error { color: var(--error); }
   .line.warn { color: var(--folder); }

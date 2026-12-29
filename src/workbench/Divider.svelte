@@ -43,8 +43,8 @@
 
 <style>
   .divider { z-index: 2; cursor: col-resize; margin-inline: -3px; touch-action: none; }
-  [data-edge="left"] { grid-area: 1/3; }
-  [data-edge="right"] { grid-area: 1/5; }
-  [data-edge="bottom"] { grid-area: 2/1; cursor: row-resize; margin: -3px 0; }
+  [data-edge="left"] { grid-area: 1/3/4/4; }
+  [data-edge="right"] { grid-area: 1/5/4/6; }
+  [data-edge="bottom"] { grid-area: 2/4; cursor: row-resize; margin: -3px 0; }
   .divider:hover, .divider:focus-visible { background: var(--accent); opacity: .58; outline: none; }
 </style>

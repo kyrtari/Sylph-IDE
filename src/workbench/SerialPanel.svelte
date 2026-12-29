@@ -90,6 +90,8 @@
     <input aria-label="波特率" type="number" min="50" max="4000000" bind:value={baud} disabled={busy||!!active}/>
     <span title="8 数据位，无校验，1 停止位，无流控">8N1</span>
     <button class="action" disabled={busy||!port||!baud} onclick={toggle}>{active?"断开":"连接"}</button>
+  </div>
+  <div class="bar monitor">
     <span class="status" title={status} role="status">{status}</span>
     <span>RX {received} B</span>
     {#if clipped}<span class="warn" title="仅保留最近约 100 万字符，导出包含保留的文本">已截断 {clipped} 字符</span>{/if}
@@ -107,12 +109,24 @@
   </form>
 </div>
 <style>
-  .panel{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  .panel{min-height:0;min-width:0;display:grid;container-type:inline-size;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
   .hidden{display:none}
   .bar,form{display:flex;white-space:nowrap;align-items:center;gap:6px;padding:4px 10px;font-size:12px;overflow-x:auto;background:var(--panel)}
   input,select{background:var(--canvas);border:1px solid var(--line);color:inherit;padding:3px 5px;font:inherit}
   input[type=number]{width:84px}select{max-width:180px}label{display:flex;align-items:center;gap:3px}
   button{display:flex;align-items:center;padding:4px 6px}button:hover,.action{color:var(--accent)}.action{border:1px solid var(--line);background:var(--canvas)}
   span{color:var(--muted)}.warn{color:var(--error)}.status,.text{flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis}
-  pre{font:13px/1.5 var(--mono);margin:0;padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;overflow:auto}
+  .bar:first-child{border-bottom:1px solid var(--line);padding-block:7px}
+  .bar:first-child select{flex:0 1 180px;min-width:78px}
+  .monitor{grid-row:3;border-top:1px solid var(--line)}
+  .monitor label {color:var(--muted)}
+  .action{background:var(--field);border-color:var(--border)}
+  form{padding-bottom:9px}
+  @container (max-width:550px) {
+    .bar{flex-wrap:wrap}
+    .bar:first-child select{flex:1;max-width:none}
+    .status{flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
+    form input{width:0}
+  }
+  pre{grid-row:2;font:13.5px/1.65 var(--mono);margin:0;padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;overflow:auto}
 </style>

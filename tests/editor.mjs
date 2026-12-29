@@ -32,6 +32,7 @@ try {
   await page.goto(origin);
   await page.locator(".welcome").waitFor();
   assert.equal(await dock.count(), 0);
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
   assert(!requests.some(url => /monaco|editor\.worker/.test(url)));
   await open();
   await waitText("Heartbeat");
@@ -89,7 +90,13 @@ try {
 
   await press("Control+,");
   await page.getByRole("heading", { name: "工作台设置" }).waitFor();
-  await page.locator("select").first().selectOption("dark");
+  const theme = page.getByLabel("颜色主题");
+  await theme.selectOption("light");
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+  await press("Control+w");
+  await page.locator(".monaco-editor.vs").first().waitFor();
+  await press("Control+,");
+  await theme.selectOption("dark");
   await press("Control+w");
   await waitText("Pulse");
   await page.locator(".monaco-editor.vs-dark").first().waitFor();

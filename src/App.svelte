@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { Cpu, FolderOpen, Hammer, Lock, SquareTerminal } from "@lucide/svelte";
+  import { onMount, tick } from "svelte";
+  import { Cpu, Box, Lock, SquareTerminal } from "@lucide/svelte";
   import { readBackend, type Backend } from "./services/backend";
   import { guardWindow } from "./services/closeGuard";
   import { createDocuments, type Page } from "./workbench/documents.svelte";
   import { createLayout } from "./workbench/layout.svelte";
   import { createPreferences } from "./workbench/preferences.svelte";
   import { createCommands } from "./workbench/commands";
-  import { sample } from "./workbench/sample";
+  import TitleBar from "./workbench/TitleBar.svelte";
   import Divider from "./workbench/Divider.svelte";
   import Explorer from "./workbench/Explorer.svelte";
   import { createTools } from "./workbench/tools.svelte";
@@ -26,7 +26,7 @@
   import TrustDialog from "./workbench/TrustDialog.svelte";
   import WorkspaceDialog from "./workbench/WorkspaceDialog.svelte";
   import { createWorkspace } from "./workbench/workspace.svelte";
-  import { base } from "./services/workspace";
+
 
   const layout = createLayout();
   const prefs = createPreferences();
@@ -37,6 +37,13 @@
   let entries = $state<Entry[]>([]);
   const ws = createWorkspace(docs,layout,append);
   let palette: { open: () => void };
+  let buildPage = $state<BuildPage>();
+  async function editBoard() {
+    docs.page("build");
+    await tick();
+    // The tab strip restores keyboard focus first.
+    requestAnimationFrame(() => buildPage?.focusBoard());
+  }
   let explorer: { search: (names?:boolean,source?:boolean) => void };
   const openPalette = () => palette.open();
 
@@ -75,7 +82,8 @@
 
 <svelte:window onkeydown={shortcuts.handle} onblur={shortcuts.cancel} onresize={layout.resizeWindow} />
 
-<div class="shell" inert={ws.loading} style:--left={(layout.sidebar ? layout.leftWidth : 0) + "px"}
+<TitleBar {editBoard} {docs} {layout} {ws} />
+<div class="shell" style:--output={(layout.output && !layout.docked ? layout.outputHeight : 0) + "px"} inert={ws.loading} style:--left={(layout.sidebar ? layout.leftWidth : 0) + "px"}
   style:--right={(layout.right ? layout.rightWidth : 0) + "px"}>
   <Explorer bind:this={explorer} {docs} {layout} {ws} />
   {#if layout.sidebar}
@@ -83,7 +91,7 @@
       value={layout.leftWidth} resize={layout.resizeLeft} />
   {/if}
 
-  <main style:--output={(layout.output ? layout.outputHeight : 0) + "px"}>
+  <main>
     <EditorArea {docs} {layout} {prefs} {ws}>
       {#snippet children(page: Page)}
         {#if page === "welcome"}
@@ -91,45 +99,31 @@
         {:else if page === "environment"}
           <EnvironmentPage env={ws.env} ws={ws} applied={ws.remember}/>
         {:else if page === "build"}
-          <BuildPage build={ws.build} ws={ws} env={ws.env} {docs}/>
+          <BuildPage bind:this={buildPage} build={ws.build} ws={ws} env={ws.env} {docs}/>
         {:else}
           <WorkbenchPage {page} {prefs} {backend} {reading} {refresh}
             close={() => docs.close()} />
         {/if}
       {/snippet}
     </EditorArea>
-    {#if layout.output}
-      <Divider label="输出高度" edge="bottom" min={80} max={layout.bottomMax}
-        value={layout.outputHeight} resize={layout.resizeBottom} />
-    {/if}
-      <Output {layout} {entries} pending={reading} {refresh} clear={() => entries = []} close={layout.toggleOutput} {ws} />
   </main>
+  {#if layout.output && !layout.docked}
+    <Divider label="输出高度" edge="bottom" min={layout.bottomMin} max={layout.bottomMax}
+      value={layout.outputHeight} resize={layout.resizeBottom} />
+  {/if}
+  <Output dark={prefs.values.dark} {layout} {entries} pending={reading} {refresh} clear={() => entries = []} close={layout.toggleOutput} {ws} />
 
   {#if layout.right}
     <Divider label="右侧面板宽度" edge="right" min={270} max={layout.rightMax}
       value={layout.rightWidth} resize={layout.resizeRight} />
-    <ToolDock state={toolState} close={layout.toggleTools} />
+    {#if layout.tools}<ToolDock state={toolState} close={layout.toggleTools} />{/if}
   {/if}
 
   <footer>
     <button title="命令面板 (Ctrl+Shift+P)" onclick={openPalette}><SquareTerminal size={15} /></button>
-    <button title="欢迎与最近工程 (Ctrl+R)" onclick={() => docs.page("welcome")}>
-      <FolderOpen size={14} />{ws.loading ? "正在打开…" : ws.project ? base(ws.project.root) : docs.current && !docs.current.scope ? sample : "未打开工程"}
-    </button>
     {#if ws.project}
-      <span title="当前构建配置">
-        <Hammer size={14} />{ws.build.current?.name || "构建配置"}
-      </span>
-      {#if ws.build.programming}
-        <span>烧录中，请勿断开</span>
-      {:else if ws.build.running}
-        <button class="failed" title="停止当前构建任务" onclick={() => void ws.build.stop()}>停止构建</button>
-      {:else}
-        <button title="开始增量构建 (Ctrl+Shift+B)" disabled={!ws.build.current?.board || !ws.build.current?.app || !ws.build.current?.dir}
-          onclick={() => void ws.build.run("build")}>构建</button>
-        <button title="先构建并核验，再确认烧录" disabled={!ws.build.current?.board || !ws.build.current?.app || !ws.build.current?.dir}
-          onclick={() => ws.build.run("flash")}>Flash</button>
-      {/if}
+      <span class="environment" title="构建配置引用的环境"><Box size={14} />{ws.build.current?.env || "未选择环境"}</span>
+      {#if !ws.trusted}<span><Lock size={12}/>未信任</span>{/if}
     {/if}
     {#if shortcuts.pending}
       <span role="status">已按 Ctrl+K，等待下一键…</span>
@@ -166,10 +160,10 @@
 
 <style>
   .shell {
-    height: 100vh;
+    height: calc(100vh - 49px);
     display: grid;
-    grid-template-columns: 46px var(--left) 0 minmax(0, 1fr) 0 var(--right);
-    grid-template-rows: minmax(0, 1fr) 23px;
+    grid-template-columns: 49px var(--left) 0 minmax(0, 1fr) 0 var(--right);
+    grid-template-rows: minmax(0, 1fr) 0 var(--output) 26px;
     overflow: hidden;
   }
   main {
@@ -177,12 +171,12 @@
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 0 var(--output);
+    grid-template-rows: minmax(0, 1fr);
   }
-  footer { grid-area: 2/1/3/-1; display: flex; background: var(--status); color: white; padding-right: 5px; font-size: 12px; white-space: nowrap; }
+  footer { grid-area: 4/1/5/-1; display: flex; background: var(--chrome); border-top:1px solid var(--line); color:var(--soft); padding-right: 5px; font-size: 12px; white-space: nowrap; overflow-x:auto; scrollbar-width:none; }
   footer button, footer span { display: flex; align-items: center; gap: 6px; padding-inline: 9px; }
-  footer button:first-child { width: 46px; justify-content: center; background: #0002; }
-  footer button:hover:not(:disabled) { background: #ffffff29; }
+  footer button:first-child { width: 49px; justify-content: center; color:var(--accent); }
+  .environment { overflow:hidden; max-width:24vw; }
   .spacer { flex: 1; }
-  .failed { background: #9d321f; }
+  .failed { color: var(--error); }
 </style>

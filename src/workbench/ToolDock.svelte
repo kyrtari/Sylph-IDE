@@ -60,7 +60,7 @@
 </aside>
 
 <style>
-  aside { grid-area: 1/6; display: flex; flex-direction: column; border-left: 1px solid var(--line); min-height: 0; }
+  aside { grid-area: 1/6/4/7; background: var(--panel); display: flex; flex-direction: column; border-left: 1px solid var(--line); min-height: 0; }
   header { align-items: center; padding-left: 12px; }
   strong { font-weight: 500; }
   .body { overflow: auto; }

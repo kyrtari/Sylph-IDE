@@ -2,9 +2,8 @@
   import { tick } from "svelte";
   import {
     ChevronRight, Files, Folder, FolderOpen, Package,
-    Search, Settings, SlidersHorizontal, Hammer,
+    Search, Settings, Box, Wrench, Wind, FolderClosed,
   } from "@lucide/svelte";
-  import logo from "../../assets/sylph.png";
   import { files, sample } from "./sample";
   import type { Documents } from "./documents.svelte";
   import type { Layout, SideView } from "./layout.svelte";
@@ -69,7 +68,7 @@
   <button title="资源管理器 (Ctrl+Shift+E)" aria-pressed={layout.sidebar && layout.side === "files"} onclick={() => select("files")}><Files /></button>
   <button title="搜索 (Ctrl+Shift+F)" aria-pressed={layout.sidebar && layout.side === "search"}
     onclick={() => layout.sidebar && layout.side === "search" ? layout.toggleSidebar() : search()}><Search /></button>
-  <button title="Zephyr 工作台" aria-pressed={layout.sidebar && layout.side === "zephyr"} onclick={() => select("zephyr")}><img src={logo} alt="Zephyr 工作台" /></button>
+  <button title="Zephyr 工作台" aria-pressed={layout.sidebar && layout.side === "zephyr"} onclick={() => select("zephyr")}><Wind /></button>
   <div class="spacer"></div>
   <button title="工作台设置 (Ctrl+,)" aria-label="工作台设置" aria-pressed={docs.active?.id === "settings"} onclick={() => docs.page("settings")}><Settings /></button>
 </nav>
@@ -78,29 +77,29 @@
   <aside aria-label={names[layout.side]}>
     <header>
       {names[layout.side]}
-      {#if ws.desktop && layout.side !== "search" && docs.active?.id !== "welcome"}
+      {#if ws.desktop && layout.side !== "search" && (ws.project || docs.active?.id !== "welcome")}
         <div class="tools">
-          <button title="打开工程 (Ctrl+K Ctrl+O)" onclick={() => ws.ask("project")}><FolderOpen /></button>
+          {#if ws.project}<button title="关闭工程 (Ctrl+K F)" onclick={()=>ws.request("")}><FolderClosed /></button>{/if}
+          {#if docs.active?.id !== "welcome"}<button title="打开工程 (Ctrl+K Ctrl+O)" onclick={() => ws.ask("project")}><FolderOpen /></button>{/if}
         </div>
       {/if}
     </header>
     {#if layout.side === "search"}
       <SearchView {ws} {docs} bind:filters bind:this={view}/>
     {:else}
-      {#if layout.side === "zephyr"}
-        <details open>
-          <summary>工程配置</summary>
-          <button class="row action" aria-current={docs.active?.id === "environment" ? "page" : undefined} onclick={() => docs.page("environment")}><SlidersHorizontal size={15}/>Zephyr 环境</button>
-          <button class="row action" aria-current={docs.active?.id === "build" ? "page" : undefined} onclick={() => docs.page("build")}><Hammer size={15}/>构建配置</button>
-        </details>
-      {/if}
       <details open>
         <summary>{layout.side === "files" ? (ws.project ? "工程" : "内置示例") : "应用程序"}</summary>
         {#if ws.project}
           {#key ws.project.root}<FolderTree {ws} {docs} scope={ws.project}/>{/key}
-          <button class="row action muted" onclick={()=>ws.request("")}>关闭工程</button>
         {:else}{@render tree()}{/if}
       </details>
+      {#if layout.side === "zephyr"}
+        <details open>
+          <summary>工程配置</summary>
+          <button class="row action" aria-current={docs.active?.id === "environment" ? "page" : undefined} onclick={() => docs.page("environment")}><Box size={16}/>Zephyr 环境</button>
+          <button class="row action" aria-current={docs.active?.id === "build" ? "page" : undefined} onclick={() => docs.page("build")}><Wrench size={16}/>构建配置</button>
+        </details>
+      {/if}
       {#if ws.env.source}
         <details open>
           <summary>Zephyr 源码</summary>
@@ -109,7 +108,7 @@
         </details>
       {/if}
       {#if layout.side === "zephyr"}
-        <details open>
+        <details class="environment" open>
           <summary>当前环境</summary>
           <div class="row action muted" title={ws.env.checks.workspace?.path ?? ""}><Folder size={15} />West <small>{ws.env.checks.workspace?.path?.split(/[\\/]/).pop() ?? "未关联"}</small></div>
           <div class="row action muted" title={ws.env.checks.sdk?.path ?? ""}><Package size={15} />{ws.env.current?.name ?? "Zephyr SDK"} <small>{ws.env.checks.sdk?.path ? ws.env.checks.sdk.message : "未配置"}</small></div>
@@ -120,21 +119,22 @@
 {/if}
 
 <style>
-  nav { grid-area: 1/1; display: flex; flex-direction: column; align-items: stretch; background: var(--rail); color: var(--soft); border-right: 1px solid var(--line); }
-  nav button { height: 45px; justify-content: center; }
-  nav button[aria-pressed="true"] { color: var(--text); }
-  nav button:nth-child(-n+3)[aria-pressed="true"] { box-shadow: inset 2px 0 var(--accent); background: var(--hover); }
-  nav img { width: 32px; height: 32px; }
+  nav { grid-area: 1/1/4/2; display: flex; flex-direction: column; align-items: stretch; background: var(--rail); color: var(--soft); border-right: 1px solid var(--line); }
+  nav button { border-radius:0; height: 48px; justify-content: center; }
+  nav button[aria-pressed="true"] { color: var(--accent); }
+  nav button:nth-child(-n+3)[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
+  nav :global(svg) { width: 21px; height: 21px; }
   .spacer { flex: 1; }
-  aside { grid-area: 1/2; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
-  header { padding: 0 8px 0 16px; height: 34px; display: flex; align-items: center; font-size: 12px; }
+  aside { grid-area: 1/2/4/3; display:flex; flex-direction:column; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
+  header { padding: 0 8px 0 16px; flex:none; height: 41px; font-weight:600; display: flex; align-items: center; font-size: 14px; }
+  .environment { margin-top:auto; }
   details { border-top: 1px solid var(--line); }
   details[open] { padding-bottom: 16px; }
-  summary { display: flex; align-items: center; cursor: pointer; font-size: 12px; font-weight: 600; height: 25px; gap: 7px; padding-left: 10px; }
+  summary { display: flex; align-items: center; cursor: pointer; font-size: 12px; font-weight: 600; height: 34px; gap: 9px; padding-left: 14px; }
   summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg); }
   details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
-  .row { display: flex; align-items: center; width: 100%; gap: 6px; padding: 0 9px; line-height: 23px; white-space: nowrap; }
-  .row[aria-current="page"] { background: var(--selection); color: var(--text); }
+  .row { display: flex; align-items: center; width: 100%; gap: 6px; padding: 0 9px; height: 28px; overflow:hidden; white-space: nowrap; }
+  .row[aria-current="page"] { background: var(--selection); color: var(--accent); box-shadow: inset 2px 0 var(--accent); border-radius:0; }
   .row.action { padding-left: 23px; }
   .nested { padding-left: 24px; }
   .file { padding-left: 44px; }
@@ -142,5 +142,5 @@
   .arrow { display: inline-flex; }
   .expanded { transform: rotate(90deg); }
   small { color: var(--muted); font-size: 12px; }
-  .row small { margin-left: auto; }
+  .row small { margin-left: auto; overflow:hidden; text-overflow:ellipsis; }
 </style>

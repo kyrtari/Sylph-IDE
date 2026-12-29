@@ -83,13 +83,14 @@
 {/if}
 
 <style>
-  .entry { display:flex; align-items:center; min-height:24px; position:relative; }
+  .entry { display:flex; align-items:center; min-height:28px; position:relative; }
   .entry:hover, .entry:hover button { background:var(--hover); }
   .entry.current, .entry.current:not(:hover) button { background:var(--selection); }
+  .entry.current { box-shadow: inset 2px 0 var(--accent); color:var(--accent); }
   .ops { display:none; padding:0 3px; }
   .ops button { padding:4px; }
   .entry:hover .ops,.entry:focus-within .ops {display:flex;}
-  .item { gap:5px; min-width:0; height:24px; flex:1; }
+  .item { gap:7px; min-width:0; height:28px; flex:1; }
   .item span:first-child {display:flex;}
   .open {transform:rotate(90deg);}
   .name { text-overflow:ellipsis; overflow:hidden; }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
-  import { Cpu, Hammer, House, Maximize, Minimize, PanelBottom, PanelLeft, PanelRight, Settings, X } from "@lucide/svelte";
+  import { Cpu, Hammer, House, Maximize, Minimize, Settings, X } from "@lucide/svelte";
   import FileIcon from "./FileIcon.svelte";
   import { tabDrag } from "./tabDrag";
   import type { Layout } from "./layout.svelte";
@@ -73,9 +73,6 @@
       {/each}
     </div>
     <div class="tools" role="group" aria-label="布局">
-      <button onclick={layout.toggleSidebar} title="切换侧边栏 (Ctrl+B)" aria-pressed={layout.sidebar}><PanelLeft /></button>
-      <button onclick={layout.toggleOutput} title="切换输出面板 (Ctrl+J)" aria-pressed={layout.output}><PanelBottom /></button>
-      <button onclick={layout.toggleTools} title="开发辅助工具 (Ctrl+Alt+B)" aria-pressed={layout.right}><PanelRight /></button>
       <button onclick={layout.toggleFocus} title="专注模式 (Ctrl+K Z)" aria-pressed={layout.focused}>
         {#if layout.focused}<Minimize />{:else}<Maximize />{/if}
       </button>
@@ -96,7 +93,7 @@
 <style>
   .editor { grid-area: 1/1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .tabs { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
-  .tab .name { height: 100%; padding: 0 10px; gap: 6px; touch-action: pan-y; }
+  .tab .name { height: 100%; padding: 0 12px; gap: 8px; touch-action: pan-y; }
   .tabs:global(.sorting), .tabs:global(.sorting) button { cursor: grabbing; }
   .tab:global(.moving) { opacity: .55; }
   .tab:global([data-drop="before"]) { box-shadow: inset 3px 0 var(--accent); }

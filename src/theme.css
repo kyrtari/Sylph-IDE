@@ -1,65 +1,65 @@
 /* Shared workbench surfaces. Component geometry belongs to each dock. */
 :root {
   font: 13px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
-  color-scheme: light;
-  --canvas: #fff;
-  --panel: #f7f8fa;
-  --rail: #f1f3f6;
-  --line: #dfe2e7;
-  --border: #bdc3cc;
-  --text: #242930;
-  --soft: #525d6b;
-  --muted: #626d7d;
-  --hover: #e9ecf1;
-  --selection: #dce8fb;
-  --accent: #255eb2;
-  --on-accent: white;
-  --accent-hover: #164c9e;
-  --status: #235aa0;
-  --error: #b32128;
   --mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
-  --gutter: #758294;
-  --highlight: #f1f5fb;
-  --folder: #a36d1c;
-  --comment: #167438;
-  --keyword: #002bd0;
-  --string: #a42f23;
-  --purple: #9627b0;
-  --function: #775411;
-  --teal: #00766e;
-  --blue: #1861ae;
   color: var(--text);
   background: var(--canvas);
   user-select: none;
 }
-
-:root[data-theme="dark"] {
+:root, :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #1e2024;
-  --panel: #24272c;
-  --rail: #292c32;
-  --line: #393c41;
-  --border: #565e68;
-  --text: #dfdfdf;
-  --soft: #c0c5cf;
-  --muted: #abb2bc;
-  --hover: #353a42;
-  --selection: #29476b;
-  --accent: #8bbcff;
-  --on-accent: #13253f;
-  --accent-hover: #afcefa;
-  --status: #194e87;
+  --canvas: #10191f;
+  --panel: #101c23;
+  --rail: #0c161d;
+  --chrome: #13202a;
+  --field: #13212a;
+  --line: #273741;
+  --border: #3c505c;
+  --text: #d7e5e9;
+  --soft: #b0c4cf;
+  --muted: #91a9b6;
+  --hover: #20323b;
+  --selection: #163b3d;
+  --accent: #60d9bc;
+  --on-accent: #0d2725;
+  --accent-hover: #83e5ce;
   --error: #ff9f92;
-  --gutter: #92959a;
-  --highlight: #2a3038;
-  --folder: #ddb573;
-  --comment: #8abb78;
-  --keyword: #72b3f3;
-  --string: #e5a486;
-  --purple: #d393d9;
-  --function: #e1d69e;
-  --teal: #56cbb3;
-  --blue: #8fd2ff;
+  --gutter: #8196a2;
+  --highlight: #152e32;
+  --folder: #efb872;
+  --comment: #72d6b0;
+  --purple: #b4abf0;
+  --teal: #58d3b9;
+  --blue: #86bde4;
+  --number: #e7a587;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --panel: #f5f8fa;
+  --rail: #ecf1f5;
+  --chrome: #f5f8fa;
+  --field: #fff;
+  --line: #d8e2e8;
+  --border: #bdccd6;
+  --text: #18253a;
+  --soft: #374f64;
+  --muted: #4b6174;
+  --hover: #e6edf2;
+  --selection: #d9f0ed;
+  --accent: #00786b;
+  --on-accent: white;
+  --accent-hover: #006358;
+  --error: #b32128;
+  --gutter: #647588;
+  --highlight: #e7f5f3;
+  --folder: #98550a;
+  --comment: #047961;
+  --purple: #7344b1;
+  --teal: #006f66;
+  --blue: #155db7;
+  --number: #b34426;
 }
 
 * { box-sizing: border-box; scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
@@ -71,11 +71,11 @@ button:not(:where(.monaco-editor *)) {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
 }
-:is(input, select):not(:where(.monaco-editor *)) { background: var(--canvas); border: 1px solid var(--border); border-radius: 1px; }
+:is(input, select):not(:where(.monaco-editor *)) { background: var(--field); border: 1px solid var(--border); border-radius: 4px; accent-color: var(--accent); }
 button:hover:not(:disabled, :where(.monaco-editor *)), summary:hover { background: var(--hover); }
 button:disabled:not(:where(.monaco-editor *)) { opacity: .5; cursor: default; }
 :focus-visible:not(:where(.monaco-editor *)) { outline: 1px solid var(--accent); outline-offset: -1px; }
@@ -87,7 +87,7 @@ kbd { color: var(--soft); font: 12px var(--mono); }
   display: flex;
   align-items: stretch;
   flex: none;
-  height: 34px;
+  height: 41px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -95,9 +95,9 @@ kbd { color: var(--soft); font: 12px var(--mono); }
   display: flex;
   align-items: center;
   flex: none;
-  height: 34px;
+  height: 41px;
   border-right: 1px solid var(--line);
-  padding: 0 7px 0 0;
+  padding: 0 10px 0 0;
   color: var(--soft);
 }
 button.tab { padding: 0 11px; gap: 6px; }
