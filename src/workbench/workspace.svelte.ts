@@ -1,3 +1,4 @@
+import { saveSetting, setting } from "../services/settings.svelte";
 import { tick } from "svelte";
 import { base, disk, join, key, parent, type Operation, type Scope } from "../services/workspace";
 import type { Documents, Tab } from "./documents.svelte";
@@ -5,15 +6,17 @@ import type { Layout } from "./layout.svelte";
 import type { EditorFile } from "./sample";
 import { createEnvironments } from "./environments.svelte";
 import { createBuild } from "./build.svelte";
+import { createIntelligence } from "./intelligence.svelte";
+import { createDebug } from "./debug.svelte";
 import { loadSessions, persist, rememberProject } from "./sessions";
 
 type Prompt = {kind: "project" | "copy" | Operation; path: string; value: string; file?: EditorFile};
 type Conflict = {file: EditorFile; reason: string};
-const trustStorage = "sylph.trust.v1";
+
 
 function loadTrusted(): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(trustStorage) ?? "[]");
+    const saved = setting("trust");
     if (Array.isArray(saved)) return saved.filter((item): item is string => typeof item === "string");
   } catch { /* Trust falls back to false in this session. */ }
   return [];
@@ -45,6 +48,7 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
   const env = createEnvironments(notify);
   const build = createBuild({
     docs, layout, notify,
+    debugging: ():boolean => debug.active,
     askTrust: ensureTrusted,
     getProject: () => project,
     currentEnv: () => env.current?.name,
@@ -57,12 +61,15 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     },
   });
 
+  const intelligence=createIntelligence(docs,env,build,()=>project,()=>trusted && !loading,open);
+  const debug=createDebug(docs,layout,intelligence,()=>project,ensureTrusted,open);
+
   function remember() {
     if (!ready || !disk.desktop || loading) return;
     if (project) rememberProject(store,project,docs,layout,env.current?.name);
     store.last = project?.root;
     store.recent = recent;
-    try { persist(store); } catch { notify("无法保存本机会话",true); }
+    persist(store);
   }
 
   async function restoreTabs(scope:Scope) {
@@ -162,8 +169,7 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     try {
       await disk.setTrust(target.root, true);
       trustedRoots = [...trustedRoots.filter(root => !sameRoot(root, target.root)), target.root];
-      try { localStorage.setItem(trustStorage, JSON.stringify(trustedRoots)); }
-      catch { notify("无法保存工程信任记录，本次运行仍有效", true); }
+      void saveSetting("trust", trustedRoots);
       trusted = true;
       trustOpen = false;
       notify("已信任工程 · " + target.root);
@@ -179,8 +185,7 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     if (!project) return;
     const target = project;
     trustedRoots = trustedRoots.filter(root => !sameRoot(root, target.root));
-    try { localStorage.setItem(trustStorage, JSON.stringify(trustedRoots)); }
-    catch { /* Keep session state consistent. */ }
+    void saveSetting("trust", trustedRoots);
     trusted = false;
     void disk.setTrust(target.root, false).catch(e => notify("撤销工程信任失败 · " + String(e), true));
     notify("已撤销工程信任 · " + target.root);
@@ -194,13 +199,13 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     }
   }
 
-  async function open(scope: Scope, relative: string, keep=false, line?: number) {
+  async function open(scope: Scope, relative: string, keep=false, line?: number, column?:number) {
     if (loading) return;
     const task = ++opening;
     try {
       const file = docs.find(key(scope,relative)) ?? await disk.read(scope,relative);
       if (task !== opening || scope.root !== (scope.source ? env.source : project)?.root) return;
-      docs.open(file,line,!keep);
+      docs.open(file,line,!keep,column);
     } catch(e) { if (task===opening) notify(relative + " · " + String(e),true); }
   }
 
@@ -302,7 +307,8 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
   }
 
   return {
-    env, build, start, remember, open, request, save, saveAll, reload, ask, submit,
+    debug,
+    env, build, intelligence, start, remember, open, request, save, saveAll, reload, ask, submit,
     get desktop() {return disk.desktop;},
     get project() {return project;}, get recent() {return recent;},
     get trusted() {return trusted;}, get trustOpen() {return trustOpen;},

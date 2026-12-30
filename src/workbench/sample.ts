@@ -15,8 +15,8 @@ export type EditorFile = {
 export const sample = "hello_sylph";
 export const files: EditorFile[] = [
   { name: "main.c", path: "src/main.c", language: "C", mode: "c", source: main },
-  { name: "CMakeLists.txt", path: "CMakeLists.txt", language: "CMake", mode: "plaintext", source: cmake },
-  { name: "prj.conf", path: "prj.conf", language: "Kconfig", mode: "ini", source: config },
+  { name: "CMakeLists.txt", path: "CMakeLists.txt", language: "CMake", mode: "cmake", source: cmake },
+  { name: "prj.conf", path: "prj.conf", language: "Kconfig", mode: "kconfig", source: config },
 ].map(({ source, ...file }) => ({
   ...file, source,
   get lines() { return source.trimEnd().split(/\r?\n/); },

@@ -76,19 +76,3 @@
   <p>当前目录　{saved ?? fallback}</p>
   <p>保存时会创建缺少的目录。所有工程从下次任务起使用此目录，已有日志保留在原处。</p>
 </fieldset>
-
-<style>
-  fieldset { border:1px solid var(--line); min-inline-size:0; margin:16px 0 0; padding:8px 12px 12px; }
-  legend { padding:0 5px; }
-  .path, .actions { display:flex; align-items:center; gap:8px; margin:6px 0; }
-  .actions { flex-wrap:wrap; }
-  input { flex:1; min-width:0; padding:5px 7px; font:13px var(--mono); }
-  button { padding:5px 10px; gap:5px; background:var(--hover); }
-  button:hover:not(:disabled) { background:var(--selection); }
-  .primary { background:var(--accent); color:var(--on-accent); }
-  .primary:hover:not(:disabled) { background:var(--accent-hover); }
-  p, span { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
-  span { flex:1; min-width:100px; }
-  p { margin:6px 0 0; user-select:text; }
-  .error { color:var(--error); }
-</style>

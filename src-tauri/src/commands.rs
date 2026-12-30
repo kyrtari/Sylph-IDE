@@ -15,6 +15,104 @@ use std::{
 use tauri::State;
 
 type Shared<'a> = State<'a, Arc<Workspace>>;
+type Language<'a> = State<'a, Arc<crate::clangd::Service>>;
+
+// Serialize attachment with build reservation and workspace invalidation.
+pub type DebugGate = Arc<std::sync::Mutex<crate::debugger::Service>>;
+type DebugState<'a> = State<'a, DebugGate>;
+
+#[tauri::command]
+pub async fn start_debug(
+    state: Shared<'_>,
+    debug: DebugState<'_>,
+    tasks: State<'_, Arc<Tasks>>,
+    id: String,
+    context: crate::insights::Context,
+    port: u16,
+    channel: tauri::ipc::Channel<serde_json::Value>,
+) -> Result<()> {
+    let (ws, gate, tasks) = (
+        state.inner().clone(),
+        debug.inner().clone(),
+        tasks.inner().clone(),
+    );
+    blocking(move || {
+        let service = gate.lock().map_err(workspace::err)?;
+        if tasks.is_running() {
+            return Err("请等待构建或烧录结束".into());
+        }
+        service.start(&ws, id, context, port, move |event| {
+            channel.send(event).is_ok()
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn debug_action(
+    state: Shared<'_>,
+    debug: DebugState<'_>,
+    id: String,
+    action: crate::debugger::Action,
+) -> Result<()> {
+    let (ws, gate) = (state.inner().clone(), debug.inner().clone());
+    blocking(move || {
+        gate.lock()
+            .map_err(workspace::err)?
+            .action(&ws, &id, action)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn stop_debug(debug: DebugState<'_>, id: String) -> Result<String> {
+    let gate = debug.inner().clone();
+    blocking(move || Ok(gate.lock().map_err(workspace::err)?.stop(Some(&id)))).await
+}
+
+#[tauri::command]
+pub async fn inspect_build(
+    state: Shared<'_>,
+    context: crate::insights::Context,
+    tool: String,
+) -> Result<serde_json::Value> {
+    let ws = state.inner().clone();
+    blocking(move || crate::insights::read(&ws, context, &tool)).await
+}
+
+#[tauri::command]
+pub async fn start_language(
+    store: State<'_, crate::storage::Store>,
+    background: bool,
+    state: Shared<'_>,
+    service: Language<'_>,
+    id: String,
+    context: crate::insights::Context,
+    channel: tauri::ipc::Channel<serde_json::Value>,
+) -> Result<()> {
+    let ws = state.inner().clone();
+    let language = service.inner().clone();
+    let base = store.0.lock().map_err(workspace::err)?.cache()?;
+    blocking(move || {
+        language.start(&ws, id, context, &base, background, move |value| {
+            channel.send(value).is_ok()
+        })
+    })
+    .await
+}
+#[tauri::command]
+pub fn language_message(
+    state: Shared<'_>,
+    service: Language<'_>,
+    id: String,
+    message: serde_json::Value,
+) -> Result<()> {
+    service.send(&state, &id, message)
+}
+#[tauri::command]
+pub fn stop_language(service: Language<'_>, id: String) {
+    service.stop(Some(&id));
+}
 
 async fn blocking<T: Send + 'static>(op: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tauri::async_runtime::spawn_blocking(op)
@@ -28,8 +126,74 @@ pub fn backend_version() -> &'static str {
 }
 
 #[tauri::command]
-pub fn default_log_directory() -> String {
-    crate::task_logs::default_dir().display().to_string()
+pub async fn load_settings(store: State<'_, crate::storage::Store>) -> Result<serde_json::Value> {
+    store.0.lock().map_err(workspace::err)?.snapshot()
+}
+
+#[tauri::command]
+pub async fn save_setting(
+    store: State<'_, crate::storage::Store>,
+    key: String,
+    value: serde_json::Value,
+) -> Result<()> {
+    store.0.lock().map_err(workspace::err)?.update(&key, value)
+}
+
+#[tauri::command]
+pub async fn migrate_settings(
+    window: tauri::WebviewWindow,
+    legacy: Option<serde_json::Value>,
+    error: Option<String>,
+) -> Result<()> {
+    use tauri::Manager;
+    if window.label() != "migration" {
+        return Err("仅允许首次升级时导入".into());
+    }
+    let result = crate::storage::migrate(
+        window.app_handle(),
+        legacy.ok_or_else(|| error.unwrap_or_default()),
+    );
+    if let Err(e) = result {
+        crate::storage::alert(&e);
+        window.app_handle().exit(1);
+    }
+    window.destroy().map_err(workspace::err)
+}
+
+#[tauri::command]
+pub async fn check_cache_directory(path: String) -> Result<String> {
+    blocking(move || {
+        Ok(crate::cache::validate(Path::new(path.trim()))?
+            .display()
+            .to_string())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cache_usage(store: State<'_, crate::storage::Store>) -> Result<(u64, u64)> {
+    let base = store.0.lock().map_err(workspace::err)?.cache()?;
+    blocking(move || crate::cache::measure(&base)).await
+}
+
+#[tauri::command]
+pub async fn clear_cache(
+    window: tauri::WebviewWindow,
+    store: State<'_, crate::storage::Store>,
+    service: Language<'_>,
+) -> Result<bool> {
+    let (base, web) = {
+        let settings = store.0.lock().map_err(workspace::err)?;
+        let base = settings.cache()?;
+        let web = settings.owns_web_cache(&base);
+        (base, web)
+    };
+    let service = service.inner().clone();
+    blocking(move || service.clear(&base)).await?;
+    if web {
+        window.clear_all_browsing_data().map_err(workspace::err)?;
+    }
+    Ok(web)
 }
 
 #[tauri::command]
@@ -53,6 +217,8 @@ pub async fn pick_path(file: bool) -> Result<Option<String>> {
 
 #[tauri::command]
 pub async fn activate_root(
+    debug: DebugState<'_>,
+    service: Language<'_>,
     sessions: State<'_, Arc<Sessions>>,
     state: Shared<'_>,
     tasks: State<'_, Arc<Tasks>>,
@@ -64,9 +230,19 @@ pub async fn activate_root(
     }
     let ws = state.inner().clone();
     let io = sessions.inner().clone();
+    let language = service.inner().clone();
+    let gate = debug.inner().clone();
+    let tasks = tasks.inner().clone();
     blocking(move || {
+        let debugger = gate.lock().map_err(workspace::err)?;
+        if tasks.is_running() {
+            return Err("构建任务进行中".into());
+        }
         let result = ws.activate(&path, source)?;
+        debugger.stop(None);
+        drop(debugger);
         if !source {
+            language.stop(None);
             io.shutdown();
         }
         Ok(result)
@@ -118,13 +294,26 @@ pub async fn check_environment(input: BTreeMap<String, String>) -> Result<BTreeM
 
 #[tauri::command]
 pub async fn set_trust(
+    debug: DebugState<'_>,
+    service: Language<'_>,
     state: Shared<'_>,
     sessions: State<'_, Arc<Sessions>>,
     root: String,
     trusted: bool,
 ) -> Result<()> {
-    state.set_trusted(&root, trusted)?;
+    let gate = debug.inner().clone();
+    let ws = state.inner().clone();
+    blocking(move || {
+        let debugger = gate.lock().map_err(workspace::err)?;
+        ws.set_trusted(&root, trusted)?;
+        if !trusted {
+            debugger.stop(None);
+        }
+        Ok(())
+    })
+    .await?;
     if !trusted {
+        service.stop(None);
         let io = sessions.inner().clone();
         blocking(move || {
             io.shutdown();
@@ -287,13 +476,23 @@ pub async fn validate_build_config(
 
 #[tauri::command]
 pub async fn begin_build(
+    debug: DebugState<'_>,
     state: Shared<'_>,
     tasks: State<'_, Arc<Tasks>>,
     log_directory: Option<String>,
 ) -> Result<String> {
-    state.trusted_project().ok_or("请先信任工程")?;
+    let gate = debug.inner().clone();
+    let ws = state.inner().clone();
     let tasks = tasks.inner().clone();
-    blocking(move || tasks.reserve(log_directory.as_deref())).await
+    blocking(move || {
+        let debugger = gate.lock().map_err(workspace::err)?;
+        ws.trusted_project().ok_or("请先信任工程")?;
+        if debugger.active() {
+            return Err("请先停止调试".into());
+        }
+        tasks.reserve(log_directory.as_deref())
+    })
+    .await
 }
 
 #[tauri::command]

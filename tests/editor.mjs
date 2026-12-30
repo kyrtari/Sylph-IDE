@@ -29,7 +29,8 @@ try {
   const search = page.getByLabel("搜索内置示例");
   const dock = page.getByRole("complementary", { name: "开发辅助工具" });
   const cdp = await page.context().newCDPSession(page);
-  await page.goto(origin);
+  // A cold Vite dev server transforms the dependency graph on first navigation.
+  await page.goto(origin,dev ? {timeout:30000} : undefined);
   await page.locator(".welcome").waitFor();
   assert.equal(await dock.count(), 0);
   assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
@@ -40,6 +41,17 @@ try {
   await page.waitForFunction(() => new Set([...document.querySelectorAll(".view-lines span[class^=mtk]")]
     .map(node => getComputedStyle(node).color)).size >= 3);
   console.log("PASS lazy loading and C syntax highlighting");
+  await lines.getByText("main", {exact:true}).first().click({button:"right"});
+  const menu=page.locator(".monaco-menu");
+  await menu.getByText("转到定义",{exact:true}).waitFor();
+  assert.match(await menu.locator(".monaco-action-bar").first().evaluate(el=>getComputedStyle(el).backgroundColor),/^rgb\(/);
+  await menu.getByText("查找引用",{exact:true}).hover();
+  await page.waitForTimeout(150); // Monaco ignores mouse-up during the first 100 ms.
+  await menu.getByText("查找引用",{exact:true}).click();
+  await page.locator(".locations").filter({hasText:"本地工程"}).waitFor();
+  await page.locator(".locations .close").click();
+  await lines.getByText("main", {exact:true}).first().click();
+  console.log("PASS opaque context menu and unavailable navigation explanation");
   await press("Control+Home");
   await page.keyboard.type("// ");
   const compose = text => cdp.send("Input.imeSetComposition", {

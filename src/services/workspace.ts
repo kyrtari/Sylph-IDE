@@ -60,9 +60,9 @@ export function key(scope: Scope, path: string) {
 function language(path: string) {
   if (/\.([ch])$/i.test(path)) return ["C", "c"];
   if (/\.(cpp|cxx|cc|hpp|hh)$/i.test(path)) return ["C++", "cpp"];
-  if (/\.conf$/i.test(path)) return ["Kconfig", "ini"];
+  if (/^(?:Kconfig(?:\..+)?|.+\.conf|\.config|.+_defconfig|defconfig)$/i.test(base(path))) return ["Kconfig", "kconfig"];
   if (/\.ini$/i.test(path)) return ["INI", "ini"];
-  if (/CMakeLists\.txt$|\.cmake$/i.test(path)) return ["CMake", "plaintext"];
+  if (/^(?:CMakeLists\.txt|.+\.cmake)(?:\.in)?$/i.test(base(path))) return ["CMake", "cmake"];
   return ["纯文本", "plaintext"];
 }
 

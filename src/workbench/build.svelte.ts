@@ -1,3 +1,4 @@
+import { saveSetting, setting } from "../services/settings.svelte";
 import { buildApi, type BuildAction, type BuildConfig, type BuildTask, type CacheCheck, type LogLine, type LogPage } from "../services/build";
 import type { EnvSnapshot } from "../services/workspace";
 import type { Documents } from "./documents.svelte";
@@ -5,7 +6,7 @@ import type { Layout } from "./layout.svelte";
 
 type ProjectBuilds = { active: string; configs: BuildConfig[] };
 type BuildStore = { projects: Record<string, ProjectBuilds> };
-const storageKey = "sylph.builds.v1";
+
 
 function emptyConfig(): BuildConfig {
   return { name: "", env: "", app: "", board: "", dir: "", runner: "" };
@@ -24,7 +25,7 @@ function normalizeConfig(input: BuildConfig): BuildConfig {
 
 function loadStore(): BuildStore {
   try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    const parsed = setting("builds") as BuildStore;
     if (parsed && typeof parsed === "object" && parsed.projects && typeof parsed.projects === "object") {
       return parsed as BuildStore;
     }
@@ -53,6 +54,7 @@ export function createBuild(deps: {
   layout: Layout;
   notify: (message: string, error?: boolean) => void;
   askTrust: () => Promise<boolean>;
+  debugging: () => boolean;
   getProject: () => { root: string } | null;
   currentEnv: () => string | undefined;
   matches: (name: string, snap: EnvSnapshot) => boolean;
@@ -102,11 +104,7 @@ export function createBuild(deps: {
     resetDraft();
     if (!projectRoot) return;
     store.projects[projectRoot] = { active: activeName, configs: [...configs] };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(store));
-    } catch {
-      deps.notify("无法保存本机构建配置", true);
-    }
+    void saveSetting("builds", store);
   }
 
   function invalidate() {
@@ -345,6 +343,7 @@ export function createBuild(deps: {
   }
 
   function run(action: BuildAction) {
+    if (deps.debugging()) return deps.notify("请先断开调试，再构建、清理或烧录", true);
     if (!deps.getProject()) {
       deps.notify("请先打开并信任一个本地工程", true);
       return;

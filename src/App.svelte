@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { Cpu, Box, Lock, SquareTerminal } from "@lucide/svelte";
+  import { Cpu, Box, Lock, SquareTerminal, CircleCheck, LoaderCircle } from "@lucide/svelte";
   import { readBackend, type Backend } from "./services/backend";
+  import { storage } from "./services/settings.svelte";
   import { guardWindow } from "./services/closeGuard";
   import { createDocuments, type Page } from "./workbench/documents.svelte";
   import { createLayout } from "./workbench/layout.svelte";
@@ -36,6 +37,7 @@
   let reading = $state(false);
   let entries = $state<Entry[]>([]);
   const ws = createWorkspace(docs,layout,append);
+  const indexing = $derived(ws.intelligence.sense === "indexing");
   let palette: { open: () => void };
   let buildPage = $state<BuildPage>();
   async function editBoard() {
@@ -76,7 +78,8 @@
   const search = (names=false,source=false) => explorer.search(names,source);
   const commands = createCommands({ docs, layout, toolState, search, refresh, ws });
   const shortcuts = createShortcuts(commands, openPalette, () => {
-    if (layout.focused) layout.toggleFocus();
+    if (ws.intelligence.results) ws.intelligence.dismiss();
+    else if (layout.focused) layout.toggleFocus();
   });
 </script>
 
@@ -116,7 +119,7 @@
   {#if layout.right}
     <Divider label="右侧面板宽度" edge="right" min={270} max={layout.rightMax}
       value={layout.rightWidth} resize={layout.resizeRight} />
-    {#if layout.tools}<ToolDock state={toolState} close={layout.toggleTools} />{/if}
+    {#if layout.tools}<ToolDock state={toolState} {docs} service={ws.intelligence} close={layout.toggleTools} />{/if}
   {/if}
 
   <footer>
@@ -129,6 +132,12 @@
       <span role="status">已按 Ctrl+K，等待下一键…</span>
     {:else if layout.focused}
       <button onclick={layout.toggleFocus}>退出专注模式 (Esc)</button>
+    {/if}
+    {#if ws.intelligence.sense}
+      <span class="sense" role="status" title={indexing ? "Sylph Sense · Indexing…" : "Sylph Sense · Ready"}>
+        {#if indexing}<LoaderCircle class="rotating" size={14}/>{:else}<CircleCheck size={14}/>{/if}
+        Sylph Sense · {indexing ? "正在索引" : "索引就绪"}
+      </span>
     {/if}
     <div class="spacer"></div>
     {#if docs.current}
@@ -149,6 +158,9 @@
   </footer>
 </div>
 
+{#if storage.error}
+  <div role="alert" class="warning">{storage.error}<button onclick={()=>storage.error=""}>关闭</button></div>
+{/if}
 <Palette bind:this={palette} {commands} />
 {#if docs.pending}<Discard {docs} {ws} />{/if}
 {#if ws.prompt || ws.conflict}
@@ -178,5 +190,10 @@
   footer button:first-child { width: 49px; justify-content: center; color:var(--accent); }
   .environment { overflow:hidden; max-width:24vw; }
   .spacer { flex: 1; }
+  .sense :global(svg) { color:var(--accent); }
+  .sense :global(.rotating) { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .warning { position:fixed; bottom:32px; right:12px; background:var(--panel); border:1px solid var(--error); color:var(--error); padding:10px; max-width:80%; overflow-wrap:anywhere; z-index:200; user-select:text; }
+  .warning button { padding:4px; margin-left:auto; }
   .failed { color: var(--error); }
 </style>

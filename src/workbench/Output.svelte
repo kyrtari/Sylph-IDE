@@ -7,6 +7,7 @@
   import type { Layout } from "./layout.svelte";
   import TerminalPanel from "./TerminalPanel.svelte";
   import SerialPanel from "./SerialPanel.svelte";
+  import DebugPanel from "./DebugPanel.svelte";
   import { PanelBottom, PanelRight, RefreshCw, ScrollText, Trash2, X } from "@lucide/svelte";
   import type { Workspace } from "./workspace.svelte";
   import type { Diagnostic } from "../services/build";
@@ -77,6 +78,7 @@
       {#if ws.desktop}
         <button role="tab" aria-selected={tab==="terminal"} onclick={()=>layout.openPanel("terminal")}>终端</button>
         <button role="tab" aria-selected={tab==="serial"} onclick={()=>layout.openPanel("serial")}>串口</button>
+        <button role="tab" aria-selected={tab==="debug"} onclick={ws.debug.reveal}>调试{ws.debug.active ? " ·" : ""}</button>
       {/if}
     </div>
     <div class="tools">
@@ -111,6 +113,8 @@
         <span class="muted">暂无输出</span>
       {/each}
     </div>
+  {:else if tab==="debug"}
+    <DebugPanel debug={ws.debug}/>
   {:else if tab==="build"}
     <div class="log build-log" bind:this={buildLog} role="log" aria-label="构建日志">
       {#if ws.build.failure}<div class="error">{ws.build.failure}</div>{/if}

@@ -18,6 +18,7 @@ try {
       metadata:{currentWindow:{label:"main"},currentWebview:{label:"main"}},
       transformCallback: () => 1,
       async invoke(cmd, args) {
+        if (cmd === "load_settings") return {settings:{}};
         if (cmd === "backend_version") return "mock";
         if (cmd === "serial_ports") return [{name:"TEST",label:"模拟端口"}];
         if (cmd === "open_serial") {

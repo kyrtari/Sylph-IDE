@@ -7,6 +7,9 @@ import "monaco-editor/features/comment/register";
 import "monaco-editor/features/contextmenu/register";
 import "monaco-editor/features/bracketMatching/register";
 import "monaco-editor/features/find/register";
+// Contributions must register before editor.create, even when clangd starts later.
+import "monaco-editor/features/hover/register";
+import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/features/gotoLine/register";
 import "monaco-editor/features/indentation/register";
 import "monaco-editor/features/linesOperations/register";
@@ -19,8 +22,13 @@ import type { EditorFile, Position } from "../workbench/sample";
 import type { Preferences } from "../workbench/preferences.svelte";
 import type { Documents } from "../workbench/documents.svelte";
 import { simpleModeReason } from "./limits";
+import type { Intelligence } from "../workbench/intelligence.svelte";
+import type { bindSemantic } from "./semantic";
+import { registerBuildSyntax } from "./buildSyntax";
+import { bindBuildCompletions } from "./buildCompletion";
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
+registerBuildSyntax();
 
 export interface EditorBridge {
   focus(): void;
@@ -58,6 +66,9 @@ function usePalette(dark: boolean) {
       "editor.lineHighlightBorder": "#00000000", "editor.selectionBackground": dark ? "#235256" : "#bde5e1",
       "editorIndentGuide.background1": color("line"), "editorIndentGuide.activeBackground1": color("border"),
       "editorWidget.background": color("panel"), "editorWidget.border": color("border"),
+      "menu.background": color("panel"), "menu.foreground": color("text"),
+      "menu.selectionBackground": color("selection"), "menu.selectionForeground": color("text"),
+      "menu.border":color("border"), "menu.separatorBackground": color("border"),
       "focusBorder": color("accent"),
     },
   });
@@ -81,13 +92,30 @@ function appearance(settings: Preferences["values"], simple: boolean): editor.IS
   };
 }
 
-export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () => void, projectActions: { open:()=>void; close:()=>void; save:()=>void }) {
+export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () => void, projectActions: {
+  open:()=>void; close:()=>void; save:()=>void; navigate:(references:boolean)=>void; breakpoint:(line:number)=>void;
+}) {
   let appliedDark: boolean | undefined;
   const buffers = new Map<string, Buffer>();
+  const buildCompletions=bindBuildCompletions(buffers);
+  let semantic:ReturnType<typeof bindSemantic>|undefined;
+  let supports: Intelligence["supported"] | undefined;
+  function attach(buffer:Buffer) {
+    if (!buffer.simple && supports?.(buffer.file)) semantic?.add(buffer.file,buffer.model);
+  }
   let current: Buffer | undefined;
+  function updateSuggestions() {
+    const mode=current?.model.getLanguageId();
+    const enabled=current && !current.file.readonly && !current.simple &&
+      (mode==="cmake" || mode==="kconfig" || (!!semantic && !!supports?.(current.file)));
+    widget.updateOptions({quickSuggestions:!!enabled,quickSuggestionsDelay:140});
+  }
   const widget = editor.create(host, {
     model: null,
     automaticLayout: true,
+    // Keep popover menus in the workbench document so both theme palettes reach them.
+    useShadowDOM: false,
+    fixedOverflowWidgets: true,
     fontFamily: '"Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace',
     minimap: { enabled: false },
     stickyScroll: { enabled: false },
@@ -100,7 +128,28 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     ariaLabel: "内存示例编辑器",
   });
   // Dynamic keybindings live in a shared service. Keep their disposal handles with this widget.
+  // A right click inside an existing selection leaves Monaco's cursor at the selection end.
+  // Keep that selection for copy/cut and move only when a navigation action is invoked.
+  let menuTarget: ReturnType<typeof widget.getPosition> = null;
+  const markers=widget.createDecorationsCollection();
   const bindings = [
+    widget.onMouseDown(({event,target})=>{
+      if (event.leftButton && target.type===editor.MouseTargetType.GUTTER_GLYPH_MARGIN && target.position)
+        projectActions.breakpoint(target.position.lineNumber);
+    }),
+    widget.onContextMenu(e => { menuTarget = e.target.position; }),
+    widget.onKeyDown(() => { menuTarget = null; }),
+    widget.onDidChangeModel(() => { menuTarget = null; }),
+    ...(["转到定义","查找引用"] as const).map((label, i) => widget.addAction({
+      id: i ? "sylph.references" : "sylph.definition", label,
+      contextMenuGroupId:"navigation", contextMenuOrder:i+1,
+      keybindings:[i ? KeyMod.Shift | KeyCode.F12 : KeyCode.F12],
+      run:()=>{
+        if (menuTarget) widget.setPosition(menuTarget);
+        menuTarget=null;
+        projectActions.navigate(!!i);
+      },
+    })),
     ...([
       ["open","打开工程",KeyMod.CtrlCmd | KeyCode.KeyO],
       ["close","关闭工程",KeyCode.KeyF],
@@ -128,6 +177,7 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     const model = editor.createModel(file.source, simple ? "plaintext" : file.mode, uri);
     const buffer: Buffer = { file, model, savedId: model.getAlternativeVersionId(), view: null, simple };
     model.onDidChangeContent(() => docs.changed(file, model.getAlternativeVersionId() !== buffer.savedId));
+    attach(buffer);
     return buffer;
   }
 
@@ -137,7 +187,7 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     return { row: pos.lineNumber, col: pos.column, top: widget.getScrollTop(), left: widget.getScrollLeft() };
   }
 
-  function show(file?: EditorFile, line?: number) {
+  function show(file?: EditorFile, line?: number, column=1) {
     if (current) {
       current.file.position = position(current.file);
       current.view = widget.saveViewState();
@@ -151,8 +201,10 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     buffers.set(file.path, buffer);
     if (current !== buffer) {
       current = buffer;
-      widget.updateOptions({ readOnly: !!file.readonly, ariaLabel: file.name + " 编辑器" });
+      widget.updateOptions({ readOnly: !!file.readonly, ariaLabel: file.name + " 编辑器",
+        glyphMargin:!!file.scope && ["c","cpp"].includes(file.mode) });
       widget.setModel(buffer.model);
+      updateSuggestions();
       if (buffer.view) widget.restoreViewState(buffer.view);
       else if (file.position) {
         const {row,col,top,left} = file.position;
@@ -162,7 +214,7 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
     }
     widget.layout();
     if (line !== undefined) {
-      widget.setPosition({ lineNumber: line, column: 1 });
+      widget.setPosition({ lineNumber: line, column });
       widget.revealLineInCenterIfOutsideViewport(line);
     }
     const pos = widget.getPosition();
@@ -172,7 +224,23 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
   }
 
   return {
-    show, position,
+    show, position, activateBuild:buildCompletions.activate,
+    bind(next?:ReturnType<typeof bindSemantic>,supported?:Intelligence["supported"]) {
+      semantic?.dispose();
+      semantic=next;
+      supports=supported;
+      updateSuggestions();
+      if (next) for (const buffer of buffers.values()) attach(buffer);
+    },
+    mark(points:{line:number;number?:string}[], execution?:number) {
+      const last=widget.getModel()?.getLineCount() ?? 0;
+      const range=(line:number)=>({startLineNumber:line,startColumn:1,endLineNumber:line,endColumn:1});
+      const next:editor.IModelDeltaDecoration[]=points.filter(p=>p.line<=last).map(p=>({
+        range:range(p.line),options:{glyphMarginClassName:p.number?"sylph-bound":"sylph-breakpoint"},
+      }));
+      if (execution && execution<=last) next.push({range:range(execution),options:{isWholeLine:true,className:"sylph-execution"}});
+      markers.set(next);
+    },
     focus() { if (current) widget.focus(); },
     snapshot(file: EditorFile) {
       const model = buffers.get(file.path)?.model;
@@ -200,11 +268,15 @@ export function mountEditor(host: HTMLElement, docs: Documents, focusMode: () =>
       for (const [path, buffer] of buffers) {
         if (paths.has(path)) continue;
         if (current === buffer) show();
+        semantic?.remove(buffer.model);
         buffer.model.dispose();
         buffers.delete(path);
       }
     },
     dispose() {
+      buildCompletions.dispose();
+      semantic?.dispose();
+      semantic=undefined;
       for (const binding of bindings) binding.dispose();
       widget.dispose();
       for (const buffer of buffers.values()) buffer.model.dispose();

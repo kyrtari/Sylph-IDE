@@ -16,6 +16,7 @@
   const config = $derived(build.current);
   const busy = $derived(build.running || build.validating || build.probing);
   const reason = $derived(!ws.project ? "请先打开工程" : build.edited ? "请先保存或还原构建配置"
+    : ws.debug.active ? "请先断开调试"
     : busy ? "任务进行中" : !config?.app || !config.board || !config.dir ? "请先填写构建配置" : "");
   const appWindow = disk.desktop ? getCurrentWindow() : null;
   let maximized = $state(false);

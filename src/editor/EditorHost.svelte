@@ -15,6 +15,7 @@
     focusMode: () => void;
   } = $props();
   const file = $derived(docs.current);
+  const intelligence = $derived(ws.intelligence);
   let host: HTMLDivElement;
   let adapter = $state.raw<ReturnType<typeof mountEditor>>();
   let error = $state("");
@@ -29,6 +30,8 @@
         open:()=>{if (ws.desktop) ws.ask("project");},
         close:()=>{if(ws.project)ws.request("");},
         save:()=>{void ws.saveAll();},
+        navigate:references=>void intelligence.navigate(references),
+        breakpoint:line=>ws.debug.toggle(line),
       });
       docs.attach(adapter);
     }).catch(reason => { error = String(reason); });
@@ -47,10 +50,27 @@
     untrack(() => {
       const target = request && request.file === current && consumed !== request ? request.line : undefined;
       consumed = request;
-      simple = editor.show(current, target);
+      simple = editor.show(current, target, request?.column);
     });
   });
   $effect(() => adapter?.configure(prefs.values, !!simple));
+  $effect(()=>{
+    // Retain one catalog through tab changes, never share it with a bundled sample.
+    const context=!file || file.scope ? intelligence.context : undefined;
+    adapter?.activateBuild(context,!simple && !file?.readonly ? file?.mode : undefined);
+  });
+  $effect(() => {
+    if (file) adapter?.mark(ws.debug.markers,ws.debug.execution);
+  });
+  $effect(()=>{
+    const editor=adapter, client=intelligence.client;
+    if (!editor || !client) return;
+    let live=true;
+    void import("./semantic").then(({bindSemantic})=>{
+      if (live) editor.bind(bindSemantic(client),intelligence.supported);
+    }).catch(e=>{if(live) error=String(e);});
+    return ()=>{live=false;editor.bind();};
+  });
   $effect(() => {
     const open = docs.tabs.flatMap(tab => tab.kind === "file" ? [tab.file] : []);
     const editor = adapter;
@@ -73,6 +93,18 @@
       {/if}
       {#if file.readonly}<span title={file.scope?.root}>{file.readonly}</span>
       {:else if !file.scope}<span title="更改只在此标签内保留，关闭后重置">内存副本</span>{/if}
+      {#if !simple && intelligence.supported(file) && intelligence.context?.input.clangd}
+        <small class="language" title={intelligence.status}>{intelligence.client?"clangd":intelligence.status}</small>
+      {/if}
+    </div>
+  {/if}
+  {#if intelligence.results}
+    <div class="locations">
+      <button class="close" onclick={intelligence.dismiss}>关闭</button>
+      <b>{intelligence.results.title}</b>
+      {#each intelligence.results.targets as target}
+        <button onclick={()=>intelligence.jump(target)}>{target.path} · {target.line}:{target.column}</button>
+      {/each}
     </div>
   {/if}
   {#if error}<p class="error" role="alert">编辑器加载失败，关闭示例后可重试。{error}</p>
@@ -83,6 +115,17 @@
 <style>
   .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .surface { min-height: 0; flex: 1; overflow: hidden; }
+  .surface :global(.sylph-breakpoint), .surface :global(.sylph-bound) {
+    cursor:pointer;
+    background:radial-gradient(circle,transparent 3px,#e45353 3px 5px,transparent 5px);
+  }
+  .surface :global(.sylph-bound) {background:radial-gradient(circle,#e45353 5px,transparent 5px);}
+  .surface :global(.sylph-execution) {background:rgba(225,175,12,.23);box-shadow:inset 3px 0 #dbad21;}
+  .language { margin-left:auto;overflow:hidden;text-overflow:ellipsis; }
+  .locations { padding:6px 12px; font-size:12px; max-height:35%; overflow:auto; background:var(--panel); border-bottom:1px solid var(--line); }
+  .locations button {display:block; padding:4px 0; color:var(--accent); text-align:left; overflow-wrap:anywhere;}
+  .locations button:hover {text-decoration:underline;}
+  .close {float:right;}
   .crumbs { display: flex; align-items: center; gap: 5px; padding: 0 12px 0 16px; height: 32px; border-bottom: 1px solid var(--line); flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
   .crumbs span { margin-left: auto; }
   b { font-weight: 400; }

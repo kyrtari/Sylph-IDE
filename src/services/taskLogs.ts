@@ -1,21 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
-
-const key = "sylph.taskLogDirectory.v1";
+import { paths, saveSetting, setting } from "./settings.svelte";
 
 export function logDirectory() {
-  return localStorage.getItem(key);
+  return (setting("taskLogDirectory") as string | null) ?? null;
 }
 
-export function defaultLogDirectory() {
-  return invoke<string>("default_log_directory");
-}
+export async function defaultLogDirectory() { return paths().defaultLog; }
 
 export async function saveLogDirectory(path: string | null) {
-  if (path === null) {
-    localStorage.removeItem(key);
-    return null;
-  }
-  const checked = await invoke<string>("check_log_directory", { path: path.trim() });
-  localStorage.setItem(key, checked);
-  return checked;
+  const checked = await invoke<string>("check_log_directory", { path: path?.trim() ?? paths().defaultLog });
+  const saved = path === null ? null : checked;
+  await saveSetting("taskLogDirectory", saved);
+  return saved;
 }

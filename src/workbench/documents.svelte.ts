@@ -30,7 +30,7 @@ export function createDocuments() {
   let preview = $state.raw<Tab>();
   let line = $state(1);
   let column = $state(1);
-  let jump = $state.raw<{ file: EditorFile; line?: number }>();
+  let jump = $state.raw<{ file: EditorFile; line?: number; column?:number }>();
   let revision = $state(0);
   let pending = $state.raw<CloseRequest>();
   let bridge: EditorBridge | undefined;
@@ -76,9 +76,9 @@ export function createDocuments() {
     if (preview === tab) preview = undefined;
   }
 
-  function open(file: EditorFile, line?: number, temporary = false) {
+  function open(file: EditorFile, line?: number, temporary = false, column?:number) {
     openTab({ kind: "file", id: "file:" + file.path, title: file.name, file }, temporary);
-    jump = { file, line };
+    jump = { file, line, column };
   }
 
   function close(tab = active) {

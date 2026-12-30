@@ -36,6 +36,6 @@ await settings(async ({page,path,button,status}) => {
   await button("恢复默认目录").click();
   await status.getByText("已恢复默认目录").waitFor();
   assert.equal(await path.inputValue(), "");
-  assert.match(await path.getAttribute("placeholder"), /sylph-ide[\\/]logs$/i);
+  assert.equal(await path.getAttribute("placeholder"), join(profile,"log"));
 });
 console.log("PASS custom log path, invalid path protection, restart and reset", root);

@@ -3,6 +3,8 @@
   import type { Backend } from "../services/backend";
   import type { Preferences } from "./preferences.svelte";
   import { disk } from "../services/workspace";
+  import CacheSettings from "./CacheSettings.svelte";
+  import "./storage.css";
   import LogSettings from "./LogSettings.svelte";
 
   let { page, close, prefs, backend, reading, refresh }: {
@@ -48,7 +50,9 @@
       <button class="primary" onclick={close}>完成</button>
     </div>
     <p class={{ error: !prefs.persisted }}>{prefs.persisted ? "外观与编辑器设置即时生效，自动保存在本机。" : "无法保存设置，本次更改仅在当前窗口生效。"}</p>
-    {#if disk.desktop}<LogSettings />{/if}
+    {#if disk.desktop}
+      <div class="storage"><CacheSettings/><LogSettings/></div>
+    {/if}
   {:else}
     <h1>运行信息</h1>
     <dl>

@@ -181,12 +181,37 @@ fn resolve(key: &str, path: &Path) -> Result<(PathBuf, String)> {
             }
             return Ok((root, "虚拟环境结构有效".into()));
         }
+        "gdb" => {
+            let found = if path.is_file() {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| {
+                        let name = name.to_ascii_lowercase();
+                        name == "gdb.exe"
+                            || name.ends_with("-gdb.exe")
+                            || name.ends_with("-gdb-py.exe")
+                    })
+                    .then_some(path)
+            } else {
+                [
+                    "arm-zephyr-eabi-gdb.exe",
+                    "arm-none-eabi-gdb.exe",
+                    "gdb.exe",
+                ]
+                .iter()
+                .flat_map(|name| [path.join(name), path.join("bin").join(name)])
+                .find(|file| file.is_file())
+            };
+            let file = found.ok_or("请选择 GDB 可执行文件或其工具链目录")?;
+            return Ok((canonical(&file)?, "已找到调试器".into()));
+        }
         _ => {
             let exe = match key {
                 "python" => "python.exe",
                 "west" => "west.exe",
                 "cmake" => "cmake.exe",
                 "ninja" => "ninja.exe",
+                "clangd" => "clangd.exe",
                 "programmer" => "STM32_Programmer_CLI.exe",
                 _ => return Err("未知工具".into()),
             };
@@ -205,6 +230,26 @@ fn resolve(key: &str, path: &Path) -> Result<(PathBuf, String)> {
         }
     }
     Ok((path, "目录结构有效".into()))
+}
+
+#[test]
+fn gdb_selection_is_optional_and_never_falls_back_to_path() {
+    let root = tempfile::tempdir().unwrap();
+    let bin = root.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let gdb = bin.join("arm-zephyr-eabi-gdb.exe");
+    fs::write(&gdb, b"").unwrap();
+    let other = bin.join("riscv64-zephyr-elf-gdb.exe");
+    fs::write(&other, b"").unwrap();
+    assert_eq!(
+        resolve("gdb", root.path()).unwrap().0,
+        canonical(&gdb).unwrap()
+    );
+    assert_eq!(
+        resolve("gdb", &other).unwrap().0,
+        canonical(&other).unwrap()
+    );
+    assert!(resolve("gdb", &bin.join("missing-gdb.exe")).is_err());
 }
 
 pub fn validate(input: BTreeMap<String, String>) -> BTreeMap<String, Check> {
@@ -277,6 +322,32 @@ fn resolved_map(
         }
     }
     paths
+}
+
+// Opening an editor or inspecting an existing build must not run west or probe tools.
+pub fn inspection(input: BTreeMap<String, String>) -> EnvSnapshot {
+    let checks = validate(input.clone());
+    let mut snapshot = EnvSnapshot::default();
+    for (key, path) in resolved_map(&checks, &input) {
+        let path = path.display().to_string();
+        if matches!(key.as_str(), "workspace" | "source" | "sdk" | "venv") {
+            snapshot.paths.insert(key, path);
+        } else {
+            snapshot.tools.insert(
+                key,
+                ToolInfo {
+                    path,
+                    version: None,
+                    conflict: None,
+                },
+            );
+        }
+    }
+    snapshot.workspace.topdir = snapshot.paths.get("workspace").cloned();
+    snapshot.inputs = input;
+    snapshot.path_prefix = child_dirs(&snapshot.tools, &snapshot.paths);
+    snapshot.checks = checks;
+    snapshot
 }
 
 // Direct launches use absolute paths. Detect shadowing of tools west/CMake resolve by name.

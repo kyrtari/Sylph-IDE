@@ -8,7 +8,7 @@ export function createLayout() {
   let rightOpen = $state(false);
   let docked = $state(false);
   let output = $state(true);
-  let panel = $state<"workbench" | "build" | "terminal" | "serial">("workbench");
+  let panel = $state<"workbench" | "build" | "terminal" | "serial" | "debug">("workbench");
   let focused = $state(false);
   let preferLeft = $state(true);
   let leftWidth = $state(252);
@@ -83,7 +83,7 @@ export function createLayout() {
     get outputHeight() { return Math.min(Math.max(outputHeight, this.bottomMin), bottomMax); },
     get leftMax() { return Math.min(430, available - (right ? actualRight : 0)); },
     get rightMax() { return rightMax; },
-    get bottomMin() { return panel === "serial" ? Math.min(195, bottomMax) : panel === "terminal" ? 140 : 80; },
+    get bottomMin() { return panel === "serial" || panel === "debug" ? Math.min(195, bottomMax) : panel === "terminal" ? 140 : 80; },
     get bottomMax() { return bottomMax; },
     resizeLeft(n: number) { leftWidth = n; },
     resizeRight(n: number) { rightWidth = n; },

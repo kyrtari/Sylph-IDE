@@ -1,0 +1,136 @@
+// Read an already built MiniECU isolation copy. All edits stay in the WebView.
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, mkdir, writeFile, readdir, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { runDesktop } from "./desktop.mjs";
+import { verifySense, metrics } from "./sense.mjs";
+
+const [projectArg,dir,clangd]=process.argv.slice(2);
+assert(projectArg && dir && clangd,"Pass the isolated MiniECU root, relative build dir and absolute clangd path");
+const project=resolve(projectArg);
+const build=join(project,dir);
+const cache=await readFile(join(build,"CMakeCache.txt"),"utf8");
+const source=cache.match(/^ZEPHYR_BASE:[^=]+=(.+)$/m)[1].trim();
+const main="firmware/ecu_a/src/main.c";
+const text=await readFile(join(project,main),"utf8");
+const cdb=await readFile(join(build,"compile_commands.json"),"utf8");
+const root=await mkdtemp(resolve("src-tauri/target/intelligence-"));
+console.log(root);
+const profile=join(root,"profile");
+const cfg={name:"Debug",env:"test",board:"nucleo_g474re",app:"firmware/ecu_a",dir};
+const settings={
+  builds:{projects:{[project]:{active:"Debug",configs:[cfg,{...cfg,name:"Other",board:"other_board"}]}}},
+  environments:{active:"test",profiles:[{name:"test",input:{source,clangd}}]},
+  developerTools:["outline","api","devicetree","kconfig","resources"]
+};
+const configFile=join(profile,".sylph","settings.json");
+await mkdir(join(profile,".sylph"),{recursive:true});
+await writeFile(configFile,JSON.stringify({version:1,settings}));
+const cacheDir=join(profile,"roming","Sylph-Sense");
+async function shards(){
+  const paths=(await readdir(cacheDir,{recursive:true})).filter(p=>p.endsWith(".idx"));
+  const entries=await Promise.all(paths.map(async p=>[p,await stat(join(cacheDir,p))]));
+  console.log("Index files",entries.length,entries.reduce((n,[,s])=>n+s.size,0),"bytes");
+  return new Map(entries.map(([p,s])=>[p,s.mtimeMs]));
+}
+const sense=(page,status)=>page.locator("footer .sense").filter({hasText:status});
+let first;
+await runDesktop(profile,async(page,close,pid)=>{
+  const press=key=>page.keyboard.press(key);
+  async function undoEdits(){
+    const dirty=page.locator(".tab.dirty");
+    for(let i=0;i<16 && await dirty.count();i++)await press("Control+z");
+    await dirty.waitFor({state:"detached"});
+  }
+  const shot=name=>page.screenshot({path:join(root,name+".png")});
+  page.on("console", m=>{if(m.type()==="error") console.log(m.text().slice(0,260));});
+  await press("Control+k");await press("Control+o");
+  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
+  await page.getByRole("button",{name:"打开",exact:true}).click();
+  await page.getByRole("button",{name:"构建配置",exact:true}).first().click();
+  await page.getByText("信任此工程",{exact:true}).click();
+  await page.getByText("信任并继续",{exact:true}).click();
+  const started=Date.now();
+  for(const folder of ["firmware","ecu_a","src"])await page.locator("aside button.item").filter({hasText:folder}).first().click();
+  await page.locator("aside button.file").filter({hasText:"main.c"}).first().dblclick();
+  const language=page.locator(".crumbs .language");
+  await language.waitFor();
+  await page.getByTitle("clangd 已就绪",{exact:true}).waitFor({timeout:15000});
+  await sense(page,"正在索引").waitFor({timeout:10000});
+  await shot("indexing");
+  await sense(page,"索引就绪").waitFor({timeout:90000});
+  console.log("PASS cold start",Date.now()-started,"ms");
+  metrics(pid);
+  first=await shards();
+  assert(first.size>10);
+  await shot("ready");
+  await press("Control+Alt+b");
+  const outline=page.locator("#tool-outline");
+  await outline.getByText("main",{exact:true}).waitFor();
+  await page.getByLabel("查询 Kconfig").fill("CONFIG_BOARD_TARGET");
+  await page.locator("#tool-kconfig code").filter({hasText:"nucleo_g474re"}).first().waitFor();
+  await page.getByLabel("查询 Devicetree").fill("zephyr,console");
+  await page.locator("#tool-devicetree code").filter({hasText:"zephyr,console"}).first().waitFor();
+  await page.locator("#tool-resources").getByText("Flash",{exact:true}).waitFor();
+  await shot("panels");
+  console.log("PASS outline, Kconfig, DTS, ELF");
+  await outline.getByText("main",{exact:true}).click();
+  await page.locator("#tool-api pre").filter({hasText:"main"}).waitFor();
+  await press("Shift+F12");
+  await page.locator(".locations button").filter({hasText:"main.c"}).first().click();
+  await press("Control+Home");
+  await page.keyboard.insertText("int invalid_sylph = ;\n");
+  await page.locator(".squiggly-error").first().waitFor();
+  await outline.getByText("invalid_sylph",{exact:true}).waitFor();
+  await shot("diagnostics");
+  await undoEdits();
+  await page.locator(".squiggly-error").first().waitFor({state:"detached"});
+  await outline.getByText("invalid_sylph",{exact:true}).waitFor({state:"detached"});
+  console.log("PASS hover, references, unsaved diagnostics, undo");
+  await press("Control+End");
+  await page.keyboard.insertText("\nvoid sylph_demo(void) { gpio_pin_conf");
+  await press("Control+Space");
+  await page.locator(".suggest-widget .monaco-list-row").filter({hasText:"gpio_pin_configure_dt"}).first().waitFor();
+  await shot("completion");
+  await page.locator(".suggest-widget .monaco-list-row").filter({hasText:"gpio_pin_configure_dt"}).first().click();
+  await page.locator(".view-lines").filter({hasText:"gpio_pin_configure_dt"}).waitFor();
+  await undoEdits();
+  await press("Control+Home");
+  await press("Control+f");
+  await page.keyboard.insertText("gpio_pin_configure_dt");
+  await press("Escape");
+  await press("ArrowLeft");
+  await press("ArrowRight");
+  await press("F12");
+  await page.locator(".crumbs").filter({hasText:"gpio.h"}).waitFor();
+  await page.locator(".crumbs").filter({hasText:"只读"}).waitFor();
+  await shot("definition");
+  console.log("PASS completion, F12 read-only Zephyr definition");
+  close();
+});
+await runDesktop(profile,async(page,close,pid)=>{
+  const start=Date.now();
+  await sense(page,"索引就绪").waitFor({timeout:30000});
+  console.log("PASS warm restart",Date.now()-start,"ms");
+  metrics(pid);
+  const second=await shards();
+  assert.deepEqual(second,first);
+  if(await page.locator("#tool-kconfig").isVisible())await page.keyboard.press("Control+Alt+b");
+  await verifySense(page,root);
+  const config=page.getByLabel("当前构建配置");
+  await config.selectOption("Other");
+  await sense(page,"索引就绪").waitFor({state:"detached"});
+  if(!await page.locator("#tool-kconfig").isVisible())await page.keyboard.press("Control+Alt+b");
+  await page.locator("#tool-kconfig").getByText(/BOARD 冲突/).waitFor();
+  assert.equal(await page.locator("#tool-kconfig code").count(),0);
+  await config.selectOption("Debug");
+  await page.getByTitle("clangd 已就绪",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"构建配置",exact:true}).first().click();
+  await page.getByText(/工程与探测详情 · 已信任/).click();
+  await page.getByText("撤销信任",{exact:true}).click();
+  await page.locator("#tool-kconfig").getByText(/请先信任/).waitFor();
+  close();
+});
+assert.equal(await readFile(join(project,main),"utf8"),text);
+assert.equal(await readFile(join(build,"compile_commands.json"),"utf8"),cdb);
+console.log("PASS cache mismatch, trust revocation, unchanged source and compile database");

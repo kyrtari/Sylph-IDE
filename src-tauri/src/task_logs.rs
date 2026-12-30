@@ -5,14 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub fn default_dir() -> PathBuf {
-    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        return PathBuf::from(local).join("sylph-ide").join("logs");
-    }
-    if let Some(home) = std::env::var_os("USERPROFILE") {
-        return PathBuf::from(home).join(".sylph-ide").join("logs");
-    }
-    std::env::temp_dir().join("sylph-ide-logs")
+pub fn default_dir() -> Result<PathBuf> {
+    Ok(crate::storage::root()?.join("log"))
 }
 
 fn directory(path: &Path, create: bool) -> Result<PathBuf> {
@@ -37,7 +31,7 @@ pub fn validate(input: &str) -> Result<String> {
     let probe = tempfile::Builder::new()
         .prefix(".sylph-write-")
         .tempfile_in(&dir)
-        .map_err(|e| format!("日志目录不可写 · {e}"))?;
+        .map_err(|e| format!("日志目录不可写 · {} · {e}", dir.display()))?;
     probe
         .close()
         .map_err(|e| format!("无法清理日志目录的写入测试文件 · {e}"))?;
@@ -54,7 +48,7 @@ impl TaskLogs {
     pub fn new(input: Option<&str>, id: &str, timestamp: u128) -> Result<Self> {
         let dir = match input {
             Some(path) => directory(Path::new(path), false)?,
-            None => directory(&default_dir(), true)?,
+            None => directory(&default_dir()?, true)?,
         };
         Ok(Self {
             build: dir.join(format!("{id}-{timestamp}.log")),

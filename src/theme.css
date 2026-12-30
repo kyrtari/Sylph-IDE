@@ -112,3 +112,19 @@ button.tab { padding: 0 11px; gap: 6px; }
 .tools button { color: var(--soft); padding: 5px; border-radius: 3px; }
 .tools svg { width: 15px; height: 15px; }
 .tools button[aria-pressed="true"] { color: var(--accent); }
+
+/* Monaco places context menus and submenus outside the editor's theme container. */
+.monaco-menu-container, .monaco-menu .monaco-action-bar.vertical {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border-radius: 5px;
+}
+.monaco-menu-container { border: 1px solid var(--border); box-shadow: 0 5px 16px #0003; animation:none !important; opacity:1 !important; }
+.monaco-menu .action-item .action-menu-item { color:var(--text) !important; }
+.monaco-menu .action-item .keybinding { color:var(--soft); }
+.monaco-menu .action-item:not(.disabled):is(:hover, .focused, :focus-within) .action-menu-item {
+  background: var(--selection) !important;
+  outline-color: var(--accent) !important;
+}
+.monaco-menu .action-item.disabled .action-menu-item { color:var(--muted) !important; }
+.monaco-menu .action-item .action-label.separator { border-bottom-color: var(--border) !important; }

@@ -46,6 +46,6 @@ for (const ext of ["-setup.exe", ".zip"]) {
     await page.locator(".tab.dirty").waitFor({state:"detached"});
     await page.screenshot({path:join(dir, "editor.png")});
     close();
-  }, executable);
+  }, executable, version === "0.2.0-alpha.1");
   console.log("PASS", name, "checksum, notices, x64, version, first launch and editing", dir);
 }

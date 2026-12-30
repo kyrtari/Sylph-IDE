@@ -1,3 +1,4 @@
+import { saveSetting, setting } from "../services/settings.svelte";
 import type { Documents } from "./documents.svelte";
 import type { Layout } from "./layout.svelte";
 import type { Position } from "./sample";
@@ -6,11 +7,11 @@ import type { Scope } from "../services/workspace";
 type OpenFile = { relative: string; source?: string; position?: Position; active: boolean; preview: boolean };
 type Session = { environment?: string; files: OpenFile[]; layout: ReturnType<Layout["snapshot"]> };
 type Store = { last?: string; recent: string[]; projects: Record<string,Session> };
-const storage = "sylph.sessions.v1";
+
 
 export function loadSessions(): Store {
   try {
-    const saved = JSON.parse(localStorage.getItem(storage) ?? "null");
+    const saved = setting("sessions") as Store;
     if (Array.isArray(saved?.recent) && saved.projects) return saved;
   } catch { /* A new session is still usable. */ }
   return { recent: [], projects: {} };
@@ -32,5 +33,5 @@ export function rememberProject(store: Store, project: Scope, docs: Documents, l
 
 export function persist(store: Store) {
   for (const root of Object.keys(store.projects)) if (!store.recent.includes(root)) delete store.projects[root];
-  localStorage.setItem(storage, JSON.stringify(store));
+  void saveSetting("sessions", store);
 }

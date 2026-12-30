@@ -122,7 +122,7 @@ export async function largeDocuments(page) {
     await open("prj.conf");
     await page.locator(".view-lines").getByText("CONFIG_",{exact:false}).first().waitFor();
     const other = await inspect(page);
-    assert.equal(other.language, "ini");
+    assert.equal(other.language, "kconfig");
     assert.equal(other.folding, true);
     await page.keyboard.press("Control+PageUp");
     const after = await inspect(page);

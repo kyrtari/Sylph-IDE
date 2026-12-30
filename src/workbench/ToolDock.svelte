@@ -3,7 +3,11 @@
   import { ChevronRight, Settings2, X } from "@lucide/svelte";
   import { tools, type ToolState } from "./tools.svelte";
 
-  let { state, close }: { state: ToolState; close: () => void } = $props();
+  import type { Documents } from "./documents.svelte";
+  import type { Intelligence } from "./intelligence.svelte";
+  import LanguageTool from "./LanguageTool.svelte";
+  import BuildTool from "./BuildTool.svelte";
+  let { state, close, docs, service }: { state: ToolState; close: () => void; docs:Documents; service:Intelligence } = $props();
   let body: HTMLDivElement;
 
   function manage() {
@@ -36,7 +40,7 @@
           </label>
         {/each}
         <div class="note">
-          <span>当前仅提供面板，功能分阶段接入。</span>
+          <span>折叠面板可暂停查询。</span>
           {#if state.selected.length}
             <button onclick={manage}>完成</button>
           {/if}
@@ -52,7 +56,13 @@
             <span class={{ expanded }}><ChevronRight size={14} /></span>
             <tool.icon size={15} />{tool.title}
           </button>
-          {#if expanded}<p>{tool.description}</p>{/if}
+          {#if expanded}
+            {#if tool.id==="outline" || tool.id==="api"}
+              <LanguageTool {docs} {service} outline={tool.id==="outline"}/>
+            {:else}
+              <BuildTool {service} tool={tool.id}/>
+            {/if}
+          {/if}
         </section>
       {/if}
     {/each}

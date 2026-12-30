@@ -1,14 +1,15 @@
+import { saveSetting, setting } from "../services/settings.svelte";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const defaults = { dark: true, fontSize: 15, numbers: true, wrap: false, highlight: true };
-const key = "sylph.appearance.v1";
+
 
 function read() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const parsed = setting("appearance") as typeof defaults;
     const valid = Object.entries(defaults).every(([name, value]) =>
-      typeof parsed[name] === typeof value
+      typeof parsed[name as keyof typeof defaults] === typeof value
     );
     if (valid && Number.isInteger(parsed.fontSize) && parsed.fontSize >= 11 && parsed.fontSize <= 22)
       return parsed as typeof defaults;
@@ -23,13 +24,7 @@ export function createPreferences() {
   let persisted = $state(true);
 
   $effect(() => {
-    const data = JSON.stringify(values);
-    try {
-      localStorage.setItem(key, data);
-      persisted = true;
-    } catch {
-      persisted = false;
-    }
+    void saveSetting("appearance", values).then(() => persisted = true, () => persisted = false);
   });
 
   $effect.pre(() => {

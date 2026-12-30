@@ -1,3 +1,4 @@
+import { saveSetting, setting } from "../services/settings.svelte";
 import { disk, type Check, type EnvSnapshot, type Scope } from "../services/workspace";
 
 export const fields = [
@@ -10,11 +11,13 @@ export const fields = [
   ["cmake", "CMake", "安装目录或 cmake.exe"],
   ["ninja", "Ninja", "目录或 ninja.exe"],
   ["programmer", "STM32CubeProgrammer", "安装目录或 STM32_Programmer_CLI.exe"],
+  ["clangd", "clangd（可选）", "安装目录或 clangd.exe，留空关闭 C/C++ 语言服务"],
+  ["gdb", "GDB（可选）", "交叉工具链目录或 arm-zephyr-eabi-gdb.exe，用于连接本机调试服务器"],
 ] as const;
 
 export type Paths = Record<string, string>;
 type Profile = { name: string; input: Paths };
-const storage = "sylph.environments.v1";
+
 
 export function normalizedInputs(input: Paths): Paths {
   return Object.fromEntries(fields.map(([key]) => [key, (input[key] ?? "").trim()]));
@@ -34,7 +37,7 @@ export function createEnvironments(notify: (message: string, error?: boolean) =>
   let lastBuildProbe: EnvSnapshot | null = null;
   let busy = $state(false);
   try {
-    const saved = JSON.parse(localStorage.getItem(storage) ?? "null");
+    const saved = setting("environments") as {active:string;profiles:Profile[]};
     if (Array.isArray(saved?.profiles)) {
       const loaded: Profile[] = saved.profiles.filter((p: Profile) => typeof p?.name === "string" && p.input && typeof p.input === "object");
       if (loaded.some(p => p.name === saved.active)) active = saved.active;
@@ -57,7 +60,7 @@ export function createEnvironments(notify: (message: string, error?: boolean) =>
       checks = probed?.checks ?? validation;
       snapshot = probed && sameInputs(probed.inputs, stored.input) ? probed : null;
       source = next;
-      localStorage.setItem(storage, JSON.stringify({ active, profiles }));
+      await saveSetting("environments", {active, profiles});
     } finally { busy = false; }
   }
 

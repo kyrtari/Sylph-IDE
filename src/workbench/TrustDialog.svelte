@@ -13,7 +13,7 @@
   oncancel={(event) => { event.preventDefault(); void ws.resolveTrust(false); }}>
   <h2 id="trust-title">信任此工程并运行外部工具？</h2>
   <p class="path">{ws.project?.root}</p>
-  <p>Sylph 将只调用你在「Zephyr 环境」中手选的工具进行探测与构建，不修改系统环境，也不会向工程写入 IDE 配置。未信任前仍可阅读和编辑文本。</p>
+  <p>信任后可以运行工程的构建脚本和手选工具。若已选择 clangd，打开 C/C++ 文件时会使用当前构建配置分析代码。未信任前仍可阅读和编辑文本。</p>
   <footer>
     <button onclick={() => void ws.resolveTrust(false)}>暂不信任</button>
     <button class="primary" onclick={() => void ws.resolveTrust(true)}>信任并继续</button>

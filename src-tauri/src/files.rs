@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::Path};
 
 pub const LIMIT: u64 = 32 * 1024 * 1024;
-fn digest(bytes: &[u8]) -> String {
+pub(crate) fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))

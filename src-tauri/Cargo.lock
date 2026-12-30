@@ -2913,19 +2913,21 @@ dependencies = [
 
 [[package]]
 name = "sylph-ide"
-version = "0.2.0-alpha.1"
+version = "0.3.0-rc.1"
 dependencies = [
  "dunce",
  "notify",
  "portable-pty",
  "rfd",
  "serde",
+ "serde_json",
  "serialport",
  "sha2",
  "tauri",
  "tauri-build",
  "tempfile",
  "walkdir",
+ "winreg 0.56.0",
 ]
 
 [[package]]

@@ -2,7 +2,11 @@
 
 [首页](../README.md) · [技术栈](01-technology.md) · [架构](02-architecture.md) · [验收用例](03-acceptance.md)
 
-**P5.1 · [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 是首个 Windows x64 公开预发布版本。** 提供安装包、免安装包和 SHA-256 校验文件。验证范围见[发布检查](03-acceptance.md#alpha)。
+**Windows 首版功能范围已冻结（P1–P7），项目进入维护与优化阶段。** 后续工作以修复问题、改善性能和回归验证为主。
+
+已发布的 [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 对应 P5.1。`v0.3.0-rc.1` 候选包已通过 [QEMU 调试回归和解包验证](03-acceptance.md#p7)。[CMake 与 Kconfig 高亮和补全](02-architecture.md#build-languages)在该候选包生成后加入源码。
+
+待验证项包括 MiniECU 实板调试、安装与升级卸载、完整工程性能及并发压力。复测命令和结果见[验收记录](03-acceptance.md#p7)。
 
 ## 开发工具链
 
@@ -16,13 +20,13 @@
 
 使用 npm 和 Cargo，项目内声明 [Tauri CLI](https://v2.tauri.app/reference/cli/)、前端库和 Rust 依赖，维护 `package-lock.json` 与 `src-tauri/Cargo.lock`。无需单独全局安装 Tauri、Svelte、Vite 或 Monaco。
 
-桌面程序使用 MSVC 工具链。固件联调需要的 Python 虚拟环境、west、CMake、Ninja、SDK 和 STM32CubeProgrammer 可在 [Zephyr 环境设置](02-architecture.md#environment)中分别指定。ST-LINK 驱动由系统管理。P1 不依赖这些工具。clangd 留到后续开发。
+桌面程序使用 MSVC 工具链。固件联调需要的 Python 虚拟环境、west、CMake、Ninja、SDK 和 STM32CubeProgrammer 可在 [Zephyr 环境设置](02-architecture.md#environment)中分别指定。ST-LINK 驱动由系统管理。试用 P6 时在同一环境中选择 clangd，保存并应用，确保当前配置已生成编译数据库。
 
 Rust 安装后若旧终端找不到 Cargo，重新打开终端或重启其宿主应用以刷新 PATH。自定义安装的 MSVC 可直接在安装位置核对 x64 的 `cl.exe` 和 `link.exe`，无需依赖固定位置的 `vswhere.exe`。
 
 ## 实施顺序
 
-AI 按已授权范围执行构建与测试并汇报结果，用户审核和阶段验收。Svelte 按功能拆分视图，Tauri 命令转发给 Rust 模块。各模块独立交付，先用样例数据或模拟进程验证，再连接真实工具。复用[验收用例编号](03-acceptance.md)，早期只检查已实现部分，最后统一复测。
+开发分工遵循[协作约定](../AGENTS.md#开发协作)。各模块独立交付，先用样例数据或模拟进程验证，再连接真实工具。复用[验收用例编号](03-acceptance.md)，早期只检查已实现部分，最后统一复测。
 
 | 阶段 | 实现内容 | 验证范围 |
 | --- | --- | --- |
@@ -31,12 +35,17 @@ AI 按已授权范围执行构建与测试并汇报结果，用户审核和阶�
 | P4 编译构建 | 环境进程探测、板卡与构建配置、Build / Pristine / Clean / Stop、日志诊断跳转、产物及基础 Flash / RAM 统计 | E1–E7 的进程部分、B1–B4。构建 MiniECU，定位错误并重试。清理只针对核验过的构建目录 |
 | P5 设备联调 | Flash、Build & Flash、PowerShell PTY、串口收发与日志 | T1、S1、F0–F1、H1。模拟 runner 验证误刷保护，实板验证 MiniECU |
 | P5.1 首版候选 | 固定预发布版本、打包、第三方声明、SHA-256 | 核对两份发行文件、隔离启动、回归与性能抽测 |
-| P6 智能编辑与辅助 | clangd 补全、跳转、引用与诊断，分批接入[右栏工具](02-architecture.md#tools) | 使用当前构建配置验证跳转和查询结果 |
-| P7 调试与正式发布 | GDB、断点、寄存器与调用栈，异常恢复、性能调优、安装包 | 整体复测与[性能预算](03-acceptance.md#performance)，发布稳定版 |
+| P6 智能编辑与辅助 | 已接入 clangd 补全、跳转、引用与诊断及[五项右栏工具](02-architecture.md#tools) | MiniECU 隔离副本回归，用户体验待验收 |
+| P6.1 存储、索引与右键菜单 | 已统一[安装目录 `.sylph` 配置存储、日志与缓存管理](02-architecture.md#storage)，已接入[全量后台索引、Sylph Sense 状态栏及右键菜单修复](02-architecture.md#background-index) | [P6.1 用例与实测](03-acceptance.md#p61) |
+| P7 调试与候选版（已完工） | 已接入 [GDB、断点、寄存器与调用栈](02-architecture.md#debug)，支持断线恢复，已生成 Windows x64 安装包与免安装包 | [软件回归与性能实测](03-acceptance.md#p7)，稳定版发布由用户决定 |
 
 可选工具下载和安装、更多操作系统支持放在稳定版之后。
 
+<a id="packaging"></a>
+
 ## Windows x64 候选包
+
+保留已有发布产物。用户确认发布范围后再推送标签或发布。
 
 在仓库根目录使用上表工具链和 Windows 自带的 `tar.exe`。先按 README 准备依赖。首次打包可能需要联网获取 Cargo 依赖和 Tauri 的 NSIS 工具。
 
