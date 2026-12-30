@@ -4,7 +4,7 @@
 
 **Windows 首版功能范围已冻结（P1–P7），项目进入维护与优化阶段。** 后续工作以修复问题、改善性能和回归验证为主。
 
-已发布的 [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 对应 P5.1。`v0.3.0-rc.1` 候选包已通过 [QEMU 调试回归和解包验证](03-acceptance.md#p7)。[CMake 与 Kconfig 高亮和补全](02-architecture.md#build-languages)在该候选包生成后加入源码。
+[v0.3.0](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.3.0) 是首个 Windows x64 正式版。在 [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 基础上加入 clangd、构建分析和 GDB 调试，并包含候选版之后新增的 [CMake 与 Kconfig 高亮和补全](02-architecture.md#build-languages)。
 
 待验证项包括 MiniECU 实板调试、安装与升级卸载、完整工程性能及并发压力。复测命令和结果见[验收记录](03-acceptance.md#p7)。
 
@@ -43,7 +43,7 @@ Rust 安装后若旧终端找不到 Cargo，重新打开终端或重启其宿主
 
 <a id="packaging"></a>
 
-## Windows x64 候选包
+## Windows x64 发行包
 
 保留已有发布产物。用户确认发布范围后再推送标签或发布。
 
@@ -56,4 +56,4 @@ node tests/release.mjs
 
 第一条命令核对 npm 和 Cargo 版本与锁文件，构建 Release，从 Vite 和 Cargo 依赖生成第三方声明，再将免安装 ZIP、NSIS 安装包与 `SHA256SUMS.txt` 放到 `target/releases/v<版本号>/`。第二条命令需 PATH 中可用的 7-Zip，用隔离的 WebView2 配置验证两份包内程序。发布时只选同一次打包的三个输出文件，重新构建后需重新核对。
 
-预发布时先确认候选包、已知限制和[验收范围](03-acceptance.md#alpha)。标签指向对应源码提交，发布前核对 GitHub 草稿中三个附件的 SHA-256。
+发布时先确认版本号、已知限制和[验收范围](03-acceptance.md#alpha)。标签指向对应源码提交，发布前核对 GitHub 草稿中三个附件的 SHA-256。

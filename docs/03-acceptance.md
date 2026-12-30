@@ -179,6 +179,10 @@ node tests/index-build.mjs target/H1/MiniECU/build/sylph__ecu_a/CMakeCache.txt (
 
 ## 5. 阶段验收记录
 
+### Windows x64 正式版 v0.3.0
+
+Rust Release 模式 39 项单测、格式、前端类型检查、CMake 与 `prj.conf` 高亮和补全、Kconfig、Devicetree 别名及资源差值回归通过。NSIS 安装包（4,037,995 字节）与 ZIP（5,039,978 字节）均通过 SHA-256、许可、第三方声明、x64 架构和版本核验。两份包分别解压后，以隔离配置验证了首次启动、打开示例、编辑和撤销。本版未签名，未执行安装、升级、卸载或实板调试。
+
 <a id="p7"></a>
 
 ### P7 · GDB 与 Windows 候选版
