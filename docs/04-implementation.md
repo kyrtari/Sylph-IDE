@@ -6,6 +6,8 @@
 
 [v0.3.0](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.3.0) 是首个 Windows x64 正式版。在 [v0.2.0-alpha.1](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.2.0-alpha.1) 基础上加入 clangd、构建分析和 GDB 调试，并包含候选版之后新增的 [CMake 与 Kconfig 高亮和补全](02-architecture.md#build-languages)。
 
+[v0.4.0](https://github.com/kyrtari/Sylph-IDE/releases/tag/v0.4.0) 在此基础上加入 P8 可配置构建参数、P9 Zephyr 环境自动探测与 P10 交互精简。
+
 待验证项包括 MiniECU 实板调试、安装与升级卸载、完整工程性能及并发压力。复测命令和结果见[验收记录](03-acceptance.md#p7)。
 
 ## 开发工具链
