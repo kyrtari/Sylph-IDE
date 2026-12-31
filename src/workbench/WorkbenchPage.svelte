@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Code, Database, Info, Minus, Plus, RefreshCw, ScrollText, Sun } from "@lucide/svelte";
+  import { Code, Database, Minus, Plus, RefreshCw, ScrollText, Sun } from "@lucide/svelte";
   import type { Backend } from "../services/backend";
   import type { Preferences } from "./preferences.svelte";
   import { disk } from "../services/workspace";
@@ -63,7 +63,7 @@
   }
 </script>
 
-{#snippet themeTile(kind: "dark" | "light", name: string, desc: string)}
+{#snippet themeTile(kind: "dark" | "light", name: string)}
   <button type="button" class={["pg-ttile", { "pg-on": prefs.values.dark === (kind === "dark") }]}
     data-t={kind} aria-pressed={prefs.values.dark === (kind === "dark")}
     onclick={() => prefs.update({ dark: kind === "dark" })}>
@@ -83,7 +83,6 @@
     <span class="pg-tlabel">
       <span class="pg-tradio"></span>
       <span class="pg-tname">{name}</span>
-      <span class="pg-tdesc">{desc}</span>
     </span>
   </button>
 {/snippet}
@@ -109,9 +108,9 @@
         {/each}
       </nav>
       <div class="pg-rail-foot">
-        <p class={["pg-meta", { error: !prefs.persisted }]} role="status">
-          {prefs.persisted ? "外观与编辑器设置即时生效，自动保存在本机。" : "无法保存设置，本次更改仅在当前窗口生效。"}
-        </p>
+        {#if !prefs.persisted}
+          <p class="pg-meta error" role="status">无法保存设置，本次更改仅在当前窗口生效。</p>
+        {/if}
         <div class="pg-rail-actions">
           <button type="button" class="pg-btn sm" onclick={prefs.reset}>重置外观与编辑器</button>
           <button type="button" class="pg-btn primary sm" onclick={close}>完成</button>
@@ -124,24 +123,22 @@
           <section class="pg-section" {@attach track('appearance')} aria-labelledby="sect-appearance">
             <div class="pg-sect-head">
               <h2 id="sect-appearance">外观</h2>
-              <p>选择界面配色，切换立即生效并保存在本机。</p>
             </div>
             <div class="pg-theme-grid" role="group" aria-label="颜色主题">
-              {@render themeTile("dark", "Sylph 深色", "冷调深青")}
-              {@render themeTile("light", "Sylph 浅色", "明亮纸白")}
+              {@render themeTile("dark", "Sylph 深色")}
+              {@render themeTile("light", "Sylph 浅色")}
             </div>
           </section>
 
           <section class="pg-section" {@attach track('editor')} aria-labelledby="sect-editor">
             <div class="pg-sect-head">
               <h2 id="sect-editor">代码编辑器</h2>
-              <p>调整编辑区字号与辅助显示，更改立即应用到已打开的编辑器。</p>
             </div>
             <div class="pg-rows">
               <div class="pg-row">
                 <div class="pg-row-text">
                   <strong>字号</strong>
-                  <span>编辑器正文大小，11–22 px</span>
+                  <span>11–22 px</span>
                 </div>
                 <div class="pg-row-ctl">
                   <div class="pg-stepper" role="group" aria-label="编辑器字号">
@@ -155,7 +152,6 @@
               <div class="pg-row">
                 <div class="pg-row-text">
                   <strong>显示行号</strong>
-                  <span>在代码左侧显示行号栏</span>
                 </div>
                 <button type="button" class="pg-switch" role="switch" aria-checked={prefs.values.numbers}
                   aria-label="显示行号" onclick={() => prefs.update({ numbers: !prefs.values.numbers })}></button>
@@ -163,7 +159,6 @@
               <div class="pg-row">
                 <div class="pg-row-text">
                   <strong>高亮当前行</strong>
-                  <span>强调光标所在的编辑行</span>
                 </div>
                 <button type="button" class="pg-switch" role="switch" aria-checked={prefs.values.highlight}
                   aria-label="高亮当前行" onclick={() => prefs.update({ highlight: !prefs.values.highlight })}></button>
@@ -171,7 +166,6 @@
               <div class="pg-row">
                 <div class="pg-row-text">
                   <strong>自动换行</strong>
-                  <span>长行在编辑区宽度内折行显示</span>
                 </div>
                 <button type="button" class="pg-switch" role="switch" aria-checked={prefs.values.wrap}
                   aria-label="自动换行" onclick={() => prefs.update({ wrap: !prefs.values.wrap })}></button>
@@ -183,7 +177,6 @@
             <section class="pg-section" {@attach track('storage')} aria-labelledby="sect-storage">
               <div class="pg-sect-head">
                 <h2 id="sect-storage">索引与缓存</h2>
-                <p>Sylph Sense 后台索引与缓存位置。</p>
               </div>
               <CacheSettings />
             </section>
@@ -191,7 +184,6 @@
             <section class="pg-section" {@attach track('logs')} aria-labelledby="sect-logs">
               <div class="pg-sect-head">
                 <h2 id="sect-logs">任务日志</h2>
-                <p>构建与烧录日志的保存目录。</p>
               </div>
               <LogSettings />
             </section>
@@ -209,10 +201,6 @@
           <h1>运行信息</h1>
         </div>
       </div>
-      <div class="pg-rail-note">
-        <Info size={14} />
-        <span>版本与构建信息由本机 Rust 核心提供。</span>
-      </div>
     </aside>
     <div class="pg-pane">
       <div class="pg-scroll">
@@ -220,7 +208,6 @@
           <section class="pg-section" aria-labelledby="sect-runtime">
             <div class="pg-sect-head">
               <h2 id="sect-runtime">Rust 核心</h2>
-              <p>桌面端后端进程的版本、构建模式与许可证。</p>
             </div>
             <dl class="pg-kv mono">
               <dt>Rust 核心</dt>

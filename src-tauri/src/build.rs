@@ -23,6 +23,158 @@ pub struct BuildConfig {
     pub dir: String,
     #[serde(default)]
     pub runner: String,
+    /// 额外 -D 参数，仅允许白名单内的 -DCONFIG_<NAME>=<VALUE>，换行或空白分隔。
+    #[serde(default)]
+    pub extra_args: String,
+    /// EXTRA_CONF_FILE：相对应用目录的 .conf 文件，换行或分号分隔。
+    #[serde(default)]
+    pub extra_conf: String,
+    /// EXTRA_DTC_OVERLAY_FILE：相对应用目录的 .overlay 文件，换行或分号分隔。
+    #[serde(default)]
+    pub dtc_overlay: String,
+}
+
+const MAX_PARAM_FILES: usize = 16;
+const MAX_EXTRA_ARGS: usize = 32;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BuildParams {
+    /// 已校验、相对应用目录且以 / 分隔的 .conf 文件列表。
+    pub extra_conf: Vec<String>,
+    /// 已校验、相对应用目录且以 / 分隔的 .overlay 文件列表。
+    pub dtc_overlay: Vec<String>,
+    /// 已校验的额外 CONFIG_ 键值（名称不含 CONFIG_ 前缀）。
+    pub extra_config: Vec<(String, String)>,
+}
+
+impl BuildParams {
+    pub fn cmake_args(&self) -> Vec<String> {
+        let mut args = Vec::new();
+        if !self.extra_conf.is_empty() {
+            args.push(format!("-DEXTRA_CONF_FILE={}", self.extra_conf.join(";")));
+        }
+        if !self.dtc_overlay.is_empty() {
+            args.push(format!(
+                "-DEXTRA_DTC_OVERLAY_FILE={}",
+                self.dtc_overlay.join(";")
+            ));
+        }
+        for (key, value) in &self.extra_config {
+            args.push(format!("-DCONFIG_{key}={value}"));
+        }
+        args
+    }
+}
+
+fn split_file_list(raw: &str) -> Vec<&str> {
+    raw.split(['\n', '\r', ';'])
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn valid_config_value(value: &str) -> bool {
+    if value.is_empty() || value.len() > 128 {
+        return false;
+    }
+    let inner = if value.starts_with('"') || value.ends_with('"') {
+        if value.len() < 2 || !value.starts_with('"') || !value.ends_with('"') {
+            return false;
+        }
+        &value[1..value.len() - 1]
+    } else {
+        value
+    };
+    !inner.is_empty()
+        && inner
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '/' | '+' | '-' | ','))
+}
+
+fn parse_extra_config(raw: &str) -> Result<Vec<(String, String)>> {
+    let mut items: Vec<(String, String)> = Vec::new();
+    for token in raw.split_whitespace() {
+        if token.len() > 192 {
+            return Err("额外参数过长".into());
+        }
+        let Some(rest) = token.strip_prefix("-DCONFIG_") else {
+            return Err(format!(
+                "额外参数仅接受 -DCONFIG_<名称>=<值> 形式，不支持：{token}"
+            ));
+        };
+        let Some((name, value)) = rest.split_once('=') else {
+            return Err(format!("额外参数必须写成 -DCONFIG_<名称>=<值>：{token}"));
+        };
+        if name.is_empty()
+            || name.len() > 64
+            || name.starts_with(|c: char| c.is_ascii_digit())
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+        {
+            return Err(format!(
+                "额外参数的名称只能由大写字母、数字和下划线组成且不能以数字开头：{name}"
+            ));
+        }
+        if !valid_config_value(value) {
+            return Err(format!(
+                "额外参数 CONFIG_{name} 的值只能包含字母、数字和 _ . / + - ,，可带成对双引号，且不能有空白"
+            ));
+        }
+        if items.iter().any(|(key, _)| key == name) {
+            return Err(format!("额外参数重复指定了 CONFIG_{name}"));
+        }
+        if items.len() >= MAX_EXTRA_ARGS {
+            return Err(format!("额外参数最多 {MAX_EXTRA_ARGS} 项"));
+        }
+        items.push((name.to_string(), value.to_string()));
+    }
+    Ok(items)
+}
+
+fn parse_param_files(
+    app_dir: &Path,
+    raw: &str,
+    field: &str,
+    extension: &str,
+) -> Result<Vec<String>> {
+    let entries = split_file_list(raw);
+    if entries.len() > MAX_PARAM_FILES {
+        return Err(format!("{field}最多 {MAX_PARAM_FILES} 个文件"));
+    }
+    let mut files: Vec<String> = Vec::new();
+    for entry in entries {
+        if entry.chars().any(char::is_whitespace) {
+            return Err(format!("{field}的路径不能包含空白字符：{entry}"));
+        }
+        let lower = entry.to_ascii_lowercase();
+        if !lower.ends_with(extension) {
+            return Err(format!(
+                "{field}仅支持 {extension} 文件：{entry}"
+            ));
+        }
+        let (path, relative) = check_relative_rel(app_dir, entry, field, false)
+            .map_err(|error| error.replace("工程根", "应用目录"))?;
+        if !regular(&path) {
+            return Err(format!("{field}不存在或不是普通文件：{relative}"));
+        }
+        if files
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(&relative))
+        {
+            return Err(format!("{field}重复列出了同一文件：{relative}"));
+        }
+        files.push(relative);
+    }
+    Ok(files)
+}
+
+fn parse_params(app_dir: &Path, config: &BuildConfig) -> Result<BuildParams> {
+    Ok(BuildParams {
+        extra_conf: parse_param_files(app_dir, &config.extra_conf, "额外配置文件", ".conf")?,
+        dtc_overlay: parse_param_files(app_dir, &config.dtc_overlay, "DTC overlay", ".overlay")?,
+        extra_config: parse_extra_config(&config.extra_args)?,
+    })
 }
 
 #[derive(Serialize, Clone, Debug, Default)]
@@ -79,6 +231,7 @@ pub struct ResolvedBuild {
     pub build_dir: PathBuf,
     pub dir_rel: String,
     pub cache: CacheCheck,
+    pub params: BuildParams,
 }
 
 fn norm_key(path: &Path) -> String {
@@ -206,6 +359,128 @@ fn board_qualifiers_must_match_generated_target() {
     assert!(!board_matches(short, short, "another/board"));
 }
 
+#[test]
+fn extra_args_follow_whitelist() {
+    let app = tempfile::tempdir().unwrap();
+    let config = BuildConfig {
+        extra_args: "-DCONFIG_LOG=y\n-DCONFIG_MAIN_STACK_SIZE=2048 -DCONFIG_NAME=\"bar\"".into(),
+        ..Default::default()
+    };
+    let params = parse_params(app.path(), &config).unwrap();
+    assert_eq!(
+        params.cmake_args(),
+        vec![
+            "-DCONFIG_LOG=y",
+            "-DCONFIG_MAIN_STACK_SIZE=2048",
+            "-DCONFIG_NAME=\"bar\""
+        ]
+    );
+    for bad in [
+        "-DEXTRA_CONF_FILE=boards/a.conf",
+        "--pristine=always",
+        "CONFIG_LOG=y",
+        "-DCONFIG_LOG=y;rm",
+        "-DCONFIG_lower=y",
+        "-DCONFIG_1A=y",
+        "-DCONFIG_LOG=",
+        "-DCONFIG_LOG=\"unclosed",
+        "-DCONFIG_LOG=y -DCONFIG_LOG=n",
+        "-DCONFIG_LOG=two words",
+    ] {
+        let config = BuildConfig {
+            extra_args: bad.into(),
+            ..Default::default()
+        };
+        assert!(parse_params(app.path(), &config).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn param_files_stay_inside_app_and_use_conf_overlay_extensions() {
+    let app = tempfile::tempdir().unwrap();
+    let boards = app.path().join("boards");
+    fs::create_dir_all(&boards).unwrap();
+    for name in ["a.conf", "b.conf", "board.overlay", "notes.txt", "with space.conf"] {
+        fs::write(boards.join(name), "").unwrap();
+    }
+    let config = BuildConfig {
+        extra_conf: "boards/a.conf; boards/b.conf".into(),
+        dtc_overlay: "boards/board.overlay".into(),
+        ..Default::default()
+    };
+    let params = parse_params(app.path(), &config).unwrap();
+    assert_eq!(params.cmake_args(), vec![
+        "-DEXTRA_CONF_FILE=boards/a.conf;boards/b.conf",
+        "-DEXTRA_DTC_OVERLAY_FILE=boards/board.overlay"
+    ]);
+    for (field, value) in [
+        ("conf", "boards/missing.conf"),
+        ("conf", "boards/notes.txt"),
+        ("conf", "../outside.conf"),
+        ("conf", "boards/with space.conf"),
+        ("conf", "boards/a.conf\nboards/a.conf"),
+        ("conf", "C:/outside.conf"),
+        ("overlay", "boards/notes.txt"),
+        ("overlay", "boards/missing.overlay"),
+    ] {
+        let config = if field == "conf" {
+            BuildConfig { extra_conf: value.into(), ..Default::default() }
+        } else {
+            BuildConfig { dtc_overlay: value.into(), ..Default::default() }
+        };
+        assert!(parse_params(app.path(), &config).is_err(), "{field}: {value}");
+    }
+}
+
+#[test]
+fn cache_must_match_extra_params() {
+    let app = tempfile::tempdir().unwrap();
+    let boards = app.path().join("boards");
+    fs::create_dir_all(&boards).unwrap();
+    fs::write(boards.join("a.conf"), "").unwrap();
+    fs::write(boards.join("a.overlay"), "").unwrap();
+    let params = parse_params(
+        app.path(),
+        &BuildConfig {
+            extra_conf: "boards/a.conf".into(),
+            dtc_overlay: "boards/a.overlay".into(),
+            extra_args: "-DCONFIG_LOG=y".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut cache = BTreeMap::new();
+    cache.insert("EXTRA_CONF_FILE".to_string(), "boards/a.conf".into());
+    cache.insert("EXTRA_DTC_OVERLAY_FILE".to_string(), "boards/a.overlay".into());
+    cache.insert("CLI_CONFIG_LOG".to_string(), "y".into());
+    let (mut messages, mut entries) = (Vec::new(), BTreeMap::new());
+    check_extra_cache(&cache, &params, app.path(), &mut messages, &mut entries);
+    assert!(messages.is_empty(), "{messages:?}");
+    assert_eq!(entries.get("CLI_CONFIG_LOG").map(String::as_str), Some("y"));
+
+    let absolute = app.path().join("boards/a.conf").to_string_lossy().replace('\\', "/");
+    cache.insert("EXTRA_CONF_FILE".to_string(), absolute);
+    let mut messages = Vec::new();
+    check_extra_cache(&cache, &params, app.path(), &mut messages, &mut entries);
+    assert!(messages.is_empty(), "{messages:?}");
+
+    cache.insert("CLI_CONFIG_LOG".to_string(), "n".into());
+    cache.insert("CLI_CONFIG_STALE".to_string(), "1".into());
+    cache.remove("EXTRA_DTC_OVERLAY_FILE");
+    let mut messages = Vec::new();
+    check_extra_cache(&cache, &params, app.path(), &mut messages, &mut entries);
+    assert!(messages.iter().any(|m| m.contains("CONFIG_LOG") && m.contains("不一致")), "{messages:?}");
+    assert!(messages.iter().any(|m| m.contains("CONFIG_STALE") && m.contains("未指定")), "{messages:?}");
+    assert!(messages.iter().any(|m| m.contains("EXTRA_DTC_OVERLAY_FILE") && m.contains("缺少")), "{messages:?}");
+
+    cache.insert("CLI_CONFIG_LOG".to_string(), "y".into());
+    cache.remove("CLI_CONFIG_LOG");
+    cache.insert("EXTRA_DTC_OVERLAY_FILE".to_string(), "boards/a.overlay".into());
+    let mut messages = Vec::new();
+    check_extra_cache(&cache, &params, app.path(), &mut messages, &mut entries);
+    assert!(messages.iter().any(|m| m.contains("CONFIG_LOG") && m.contains("未在构建缓存中生效")), "{messages:?}");
+}
+
 fn check_cached_path(
     cache: &BTreeMap<String, String>,
     key: &str,
@@ -229,8 +504,103 @@ fn check_cached_path(
     }
 }
 
+fn check_extra_cache(
+    cache: &BTreeMap<String, String>,
+    params: &BuildParams,
+    app_dir: &Path,
+    messages: &mut Vec<String>,
+    entries: &mut BTreeMap<String, String>,
+) {
+    for (key, expected_relative) in [
+        ("EXTRA_CONF_FILE", &params.extra_conf),
+        ("EXTRA_DTC_OVERLAY_FILE", &params.dtc_overlay),
+    ] {
+        let expected: Vec<PathBuf> = expected_relative
+            .iter()
+            .map(|relative| app_dir.join(relative))
+            .collect();
+        match cache.get(key).map(|value| value.trim().trim_matches('"')) {
+            Some(value) if value.is_empty() && expected.is_empty() => {}
+            Some(value) => {
+                entries.insert(key.to_string(), value.to_string());
+                let actual: Vec<PathBuf> = value
+                    .split(';')
+                    .map(|item| item.trim().trim_matches('"'))
+                    .filter(|item| !item.is_empty())
+                    .map(|item| {
+                        let path = Path::new(item);
+                        if path.is_absolute() {
+                            path.to_path_buf()
+                        } else {
+                            app_dir.join(path)
+                        }
+                    })
+                    .collect();
+                let matched = actual.len() == expected.len()
+                    && expected
+                        .iter()
+                        .zip(actual.iter())
+                        .all(|(left, right)| same_key(&left.to_string_lossy(), &right.to_string_lossy()));
+                if !matched {
+                    let label = if expected.is_empty() {
+                        "当前未配置".to_string()
+                    } else {
+                        expected_relative.join(";")
+                    };
+                    let shown = if value.is_empty() { "（空）" } else { value };
+                    messages.push(format!(
+                        "{key} 与当前配置不一致：缓存为 {shown}，当前配置为 {label}"
+                    ));
+                }
+            }
+            None if !expected.is_empty() => messages.push(format!(
+                "缓存缺少 {key}，无法确认与当前构建参数（{}）一致",
+                expected_relative.join(";")
+            )),
+            None => {}
+        }
+    }
+    // Zephyr consumes -DCONFIG_* from CMake cache and keeps surviving CLI
+    // assignments as CLI_CONFIG_*:INTERNAL so later builds reuse them.
+    let configured: BTreeMap<String, &str> = params
+        .extra_config
+        .iter()
+        .map(|(key, value)| (format!("CONFIG_{key}"), value.as_str()))
+        .collect();
+    for (key, value) in cache {
+        let Some(name) = key.strip_prefix("CLI_CONFIG_") else {
+            continue;
+        };
+        let full = format!("CONFIG_{name}");
+        entries.insert(key.clone(), value.trim().to_string());
+        let Some(expected) = configured.get(&full) else {
+            messages.push(format!(
+                "缓存包含当前配置未指定的额外参数 {full}={}，请改用新的构建目录",
+                value.trim()
+            ));
+            continue;
+        };
+        if value.trim() != *expected {
+            messages.push(format!(
+                "额外参数 {full} 与缓存不一致：缓存为 {}，当前配置为 {expected}",
+                value.trim()
+            ));
+        }
+    }
+    for (key, _expected) in &params.extra_config {
+        let full = format!("CONFIG_{key}");
+        let cached = format!("CLI_CONFIG_{key}");
+        if !cache.contains_key(&cached) {
+            messages.push(format!(
+                "额外参数 {full} 未在构建缓存中生效（可能被 Kconfig 拒绝或尚未构建），请检查 .config 或改用新的构建目录"
+            ));
+        }
+    }
+}
+
 fn validate_cache(
     config: &BuildConfig,
+    params: &BuildParams,
     app_dir: &Path,
     build_dir: &Path,
     snapshot: &EnvSnapshot,
@@ -371,6 +741,7 @@ fn validate_cache(
         &mut check.messages,
         &mut check.entries,
     );
+    check_extra_cache(&cache, params, app_dir, &mut check.messages, &mut check.entries);
     check.ok = check.messages.is_empty();
     check.clean_allowed = check.ok && exists && !empty;
     check
@@ -397,6 +768,7 @@ pub fn prepare(
     if !meta.is_dir() {
         return Err("应用目录不是文件夹".into());
     }
+    let params = parse_params(&app_dir, config)?;
 
     let (build_dir, dir_rel) = check_relative_rel(&root, &config.dir, "构建目录", false)?;
     if is_within(&norm_key(&app_dir), &norm_key(&build_dir)) {
@@ -435,13 +807,22 @@ pub fn prepare(
         }
         empty = fs::read_dir(&build_dir).map_err(err)?.next().is_none();
     }
-    let cache = validate_cache(config, &app_dir, &build_dir, snapshot, exists, empty);
+    let cache = validate_cache(
+        config,
+        &params,
+        &app_dir,
+        &build_dir,
+        snapshot,
+        exists,
+        empty,
+    );
     Ok(ResolvedBuild {
         project_root: root,
         app_rel,
         build_dir,
         dir_rel,
         cache,
+        params,
     })
 }
 

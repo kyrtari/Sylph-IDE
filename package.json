@@ -11,6 +11,7 @@
     "test:editor": "node tests/editor.mjs",
     "test:window": "node tests/window.mjs",
     "test:workspace": "node tests/workspace.mjs",
+    "test:discover": "node tests/discover.mjs",
     "release:windows": "node scripts/release-windows.mjs",
     "tauri": "tauri"
   },

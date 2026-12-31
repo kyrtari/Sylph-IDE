@@ -93,7 +93,7 @@
       <button class="start" disabled={busy} onclick={()=>start()}>启动 PowerShell{envName?" · "+envName:""}</button>
       {#if envName}<button disabled={busy} onclick={()=>start(true)}>使用系统环境</button>{/if}
     {:else}
-      <button onclick={()=>ws.ask("project")}>打开工程…</button>
+      <button onclick={()=>void ws.openProject()}>打开工程…</button>
     {/if}
   </div>
   <div class="host" bind:this={host}></div>

@@ -2,7 +2,7 @@
 // This is a repeatable DOM proxy. It does not measure physical display latency.
 import { cp, mkdtemp, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 
 const root=await mkdtemp(resolve("src-tauri/target/latency-"));
 const project=join(root,"hello_sylph");
@@ -10,11 +10,10 @@ await cp("samples/hello_sylph",project,{recursive:true});
 const line="int value = 123;\n";
 await writeFile(join(project,"src","large.c"),line.repeat(Math.ceil(1048576/line.length)).slice(0,1048576));
 console.log("Editing samples",root);
-await runDesktop(join(root,"profile"),async(page,close)=>{
+const profile=join(root,"profile");
+await runDesktop(profile,async(page,close)=>{
   const key=k=>page.keyboard.press(k);
-  await key("Control+k"); await key("Control+o");
-  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-  await page.getByRole("button",{name:"打开",exact:true}).click();
+  await openProject(page,profile,project);
   const row=name=>page.locator("aside button.item").filter({hasText:name}).first();
   await row("src").click();
   for (const file of ["main.c","large.c"]) {

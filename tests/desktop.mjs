@@ -2,12 +2,26 @@
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
+import { rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
-export async function runDesktop(profile, run, executable = "src-tauri/target/release/sylph-ide.exe", legacy = false) {
+// Native folder pickers cannot be driven through CDP; the test queues the next picked path in its profile.
+export async function pickFolder(profile, path) {
+  const queue = join(profile, "pick-path.txt");
+  if (path) await writeFile(queue, path, "utf8");
+  else await rm(queue, { force: true });
+}
+
+export async function openProject(page, profile, path) {
+  await pickFolder(profile, path);
+  await page.keyboard.press("Control+k");
+  await page.keyboard.press("Control+o");
+}
+
+export async function runDesktop(profile, run, executable = "src-tauri/target/release/sylph-ide.exe", legacy = false, extraEnv = {}) {
 const server = createServer().listen(0, "127.0.0.1");
 await once(server, "listening");
 const port = server.address().port;
@@ -18,6 +32,7 @@ const child = spawn(resolve(executable), [], {
   windowsHide: true,
   env: {
     ...process.env,
+    ...extraEnv,
     SYLPH_TEST_ROOT: profile,
     // P5.1 release fixtures predate SYLPH_TEST_ROOT.
     WEBVIEW2_USER_DATA_FOLDER: legacy ? profile : undefined,

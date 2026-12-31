@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, mkdir, writeFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 import { verifySense, metrics } from "./sense.mjs";
 
 const [projectArg,dir,clangd]=process.argv.slice(2);
@@ -44,9 +44,7 @@ await runDesktop(profile,async(page,close,pid)=>{
   }
   const shot=name=>page.screenshot({path:join(root,name+".png")});
   page.on("console", m=>{if(m.type()==="error") console.log(m.text().slice(0,260));});
-  await press("Control+k");await press("Control+o");
-  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-  await page.getByRole("button",{name:"打开",exact:true}).click();
+  await openProject(page, profile, project);
   await page.getByRole("button",{name:"构建配置",exact:true}).first().click();
   await page.getByText("信任此工程",{exact:true}).click();
   await page.getByText("信任并继续",{exact:true}).click();

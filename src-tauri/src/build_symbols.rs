@@ -172,6 +172,7 @@ mod tests {
             dir_rel: "build".into(),
             app_rel: ".".into(),
             cache: Default::default(),
+            params: Default::default(),
         };
         let env = EnvSnapshot::default();
         assert!(kconfig(&ws, &build, &env).is_err());

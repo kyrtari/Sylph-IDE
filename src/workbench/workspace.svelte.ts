@@ -10,7 +10,7 @@ import { createIntelligence } from "./intelligence.svelte";
 import { createDebug } from "./debug.svelte";
 import { loadSessions, persist, rememberProject } from "./sessions";
 
-type Prompt = {kind: "project" | "copy" | Operation; path: string; value: string; file?: EditorFile};
+type Prompt = {kind: "copy" | Operation; path: string; value: string; file?: EditorFile};
 type Conflict = {file: EditorFile; reason: string};
 
 
@@ -144,8 +144,20 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
       notify("构建任务进行中，请先停止或等待完成后再切换工程", true);
       return;
     }
-    if (project?.root === path) { layout.showSide("files"); return; }
+    if (project && sameRoot(project.root, path)) { layout.showSide("files"); return; }
     docs.requestSwitch(() => { void switchTo(path); });
+  }
+
+  async function openProject() {
+    if (loading || docs.saving || env.busy) return;
+    if (build.running) {
+      notify("构建任务进行中，请先停止或等待完成后再切换工程", true);
+      return;
+    }
+    try {
+      const path = await disk.pick();
+      if (path) request(path);
+    } catch (e) { notify("打开工程失败 · " + String(e), true); }
   }
 
   function ensureTrusted(): Promise<boolean> {
@@ -272,7 +284,6 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
     if (!task || docs.saving) return;
     value=value.trim();
     if (!value && task.kind!=="delete") throw new Error("请输入名称或路径");
-    if (task.kind==="project") { prompt=undefined; request(value); return; }
     if (!project) return;
     const {kind,path,file}=task;
     if (kind!=="copy" && /[\\/]/.test(value)) throw new Error("名称不能包含目录分隔符");
@@ -308,7 +319,7 @@ export function createWorkspace(docs: Documents, layout: Layout, append: (text:s
 
   return {
     debug,
-    env, build, intelligence, start, remember, open, request, save, saveAll, reload, ask, submit,
+    env, build, intelligence, start, remember, open, request, openProject, save, saveAll, reload, ask, submit,
     get desktop() {return disk.desktop;},
     get project() {return project;}, get recent() {return recent;},
     get trusted() {return trusted;}, get trustOpen() {return trustOpen;},

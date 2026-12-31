@@ -6,6 +6,7 @@ mod cache;
 mod clangd;
 mod commands;
 mod debugger;
+mod discovery;
 mod environment;
 mod files;
 mod flash;
@@ -67,6 +68,7 @@ fn main() {
             commands::write_document,
             commands::manage_entry,
             commands::check_environment,
+            commands::discover_environment,
             commands::set_trust,
             commands::probe_environment,
             commands::validate_build_config,

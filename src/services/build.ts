@@ -11,6 +11,9 @@ export type BuildConfig = {
   board: string;
   dir: string;
   runner: string;
+  extra_args: string;
+  extra_conf: string;
+  dtc_overlay: string;
 };
 
 export type CacheCheck = {

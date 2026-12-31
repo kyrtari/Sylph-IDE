@@ -55,7 +55,7 @@
     <div class="pg-row">
       <div class="pg-row-text">
         <strong>全量后台索引</strong>
-        <span>索引当前构建配置中的源文件和头文件，支持跨文件跳转和查找引用。关闭后保留已打开文件的补全。</span>
+        <span>索引当前构建配置的源文件与头文件。</span>
       </div>
       <button type="button" class="pg-switch" role="switch" aria-checked={storage.background}
         aria-label="全量后台索引"

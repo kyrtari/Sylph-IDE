@@ -1,9 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { disk } from "../services/workspace";
   import type { Workspace } from "./workspace.svelte";
   let {ws}:{ws:Workspace}=$props();
-  const titles={project:"打开工程",file:"新建文件",folder:"新建文件夹",rename:"重命名",delete:"删除",copy:"另存为"};
+  const titles={file:"新建文件",folder:"新建文件夹",rename:"重命名",delete:"删除",copy:"另存为"};
   let dialog:HTMLDialogElement;
   let input:HTMLInputElement | undefined = $state();
   let value=$state("");
@@ -15,10 +14,6 @@
     void tick().then(()=>input?.select());
     return ()=>dialog?.close();
   });
-  async function browse(){
-    try { const path=await disk.pick(); if(path)value=path; }
-    catch(e){error=String(e);}
-  }
   async function submit(e:SubmitEvent) {
     e.preventDefault();
     if(busy)return;
@@ -34,17 +29,16 @@
       {#if job.kind==="delete"}
         <p>永久删除「{job.path}」？此操作无法撤销。仅支持文件和空目录。</p>
       {:else}
-        {#if job.kind!=="project"}<p>{ws.project?.root} / {job.path}</p>{/if}
+        <p>{ws.project?.root} / {job.path}</p>
         <div>
           <input bind:this={input} aria-label={titles[job.kind]} bind:value required
-            placeholder={job.kind==="project"?"输入已有工程目录的完整路径":job.kind==="copy"?"相对工程根目录的新路径":"名称"}/>
-          {#if job.kind==="project"}<button type="button" onclick={browse}>浏览…</button>{/if}
+            placeholder={job.kind==="copy"?"相对工程根目录的新路径":"名称"}/>
         </div>
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <footer>
         <button type="button" class="secondary" disabled={busy} onclick={ws.cancel}>取消</button>
-        <button class="primary" disabled={busy} type="submit">{job.kind==="project"?"打开":job.kind==="delete"?"确认删除":"确定"}</button>
+        <button class="primary" disabled={busy} type="submit">{job.kind==="delete"?"确认删除":"确定"}</button>
       </footer>
     </form>
   {:else if ws.conflict}

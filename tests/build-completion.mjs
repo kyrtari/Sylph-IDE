@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {mkdtemp, mkdir, readFile, writeFile} from "node:fs/promises";
 import {join, resolve} from "node:path";
-import {runDesktop} from "./desktop.mjs";
+import {runDesktop, openProject} from "./desktop.mjs";
 
 const [projectArg,dir]=process.argv.slice(2);
 assert(projectArg && dir,"Pass the isolated MiniECU root and build directory");
@@ -31,10 +31,8 @@ const original=await readApp();
 await runDesktop(profile,async(page,close)=>{
   const key=k=>page.keyboard.press(k);
   const button=name=>page.getByRole("button",{name,exact:true}).first();
-  const openProject=async path=>{
-    await key("Control+k");await key("Control+o");
-    await page.getByRole("textbox",{name:"打开工程"}).fill(path);
-    await button("打开").click();
+  const openFixture=async path=>{
+    await openProject(page,profile,path);
   };
   const open=async name=>{
     await page.locator("aside button.file").filter({hasText:name}).first().dblclick();
@@ -55,7 +53,7 @@ await runDesktop(profile,async(page,close)=>{
   };
   const item=text=>page.locator(".suggest-widget .monaco-list-row").filter({hasText:text}).first();
   const shot=name=>page.screenshot({path:join(root,name+".png")});
-  await openProject(fixture);
+  await openFixture(fixture);
   await open("Kconfig.demo");
   await edit("    depen");
   await item("depends on").waitFor();
@@ -74,7 +72,7 @@ await runDesktop(profile,async(page,close)=>{
   await undo();
   console.log("PASS offline Kconfig, local dependencies, assignment prefix and .cmake");
 
-  await openProject(project);
+  await openFixture(project);
   await button("构建配置").click();
   await page.getByText("信任此工程",{exact:true}).click();
   await button("信任并继续").click();

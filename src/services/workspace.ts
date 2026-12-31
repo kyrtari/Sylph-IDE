@@ -49,6 +49,9 @@ export type EnvSnapshot = {
   checks: Record<string, Check>;
 };
 type Disk = { text: string; version: string; eol: string; bom: boolean; readonly: string | null };
+export type Suggestion = { value: string; source: string; detail?: string | null };
+export type FieldDiscovery = { suggestions: Suggestion[]; notes: string[] };
+export type Discovery = { fields: Record<string, FieldDiscovery>; notes: string[] };
 
 export function base(path: string) { return path.split(/[\\/]/).pop() ?? path; }
 export function parent(path: string) { return path.slice(0, Math.max(0, path.lastIndexOf("/"))); }
@@ -92,6 +95,8 @@ export const disk = {
     return invoke<Matches>("search_files", { scope, ticket, query, names, exclude, progress });
   },
   check: (input: Record<string,string>) => invoke<Record<string,Check>>("check_environment", {input}),
+  discover: (profiles: { name: string; input: Record<string,string> }[]) =>
+    invoke<Discovery>("discover_environment", { profiles }),
   probe: (input: Record<string,string>, taskId?: string) => invoke<EnvSnapshot>("probe_environment", { input, taskId }),
   setTrust: (root: string, trusted: boolean) => invoke<void>("set_trust", { root, trusted }),
 };

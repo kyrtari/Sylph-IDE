@@ -1,5 +1,6 @@
 use crate::{
     build::{BuildConfig, CacheCheck},
+    discovery::{self, Discovery, KnownProfile},
     environment::{self, Check, EnvSnapshot, Snapshots},
     files::{self, Document},
     search::{self, Matches},
@@ -201,9 +202,26 @@ pub async fn check_log_directory(path: String) -> Result<String> {
     blocking(move || crate::task_logs::validate(&path)).await
 }
 
+// Desktop tests cannot drive the native dialog; they queue one path in the test profile.
+fn queued_pick() -> Option<Option<String>> {
+    let root = std::env::var_os("SYLPH_TEST_ROOT")?;
+    let root = std::path::PathBuf::from(root);
+    if !root.is_absolute() {
+        return None;
+    }
+    let queue = root.join("pick-path.txt");
+    let value = std::fs::read_to_string(&queue).unwrap_or_default();
+    let _ = std::fs::remove_file(&queue);
+    let value = value.trim().to_string();
+    Some((!value.is_empty()).then_some(value))
+}
+
 #[tauri::command]
 pub async fn pick_path(file: bool) -> Result<Option<String>> {
     blocking(move || {
+        if let Some(selected) = queued_pick() {
+            return Ok(selected);
+        }
         let dialog = rfd::FileDialog::new();
         let selected = if file {
             dialog.add_filter("可执行文件", &["exe"]).pick_file()
@@ -290,6 +308,25 @@ pub async fn manage_entry(
 #[tauri::command]
 pub async fn check_environment(input: BTreeMap<String, String>) -> Result<BTreeMap<String, Check>> {
     blocking(move || Ok(environment::validate(input))).await
+}
+
+// Read-only: inspects environment variables and files without spawning tools or
+// requiring trust, so suggestions can be shown before the user applies anything.
+#[tauri::command]
+pub async fn discover_environment(
+    state: Shared<'_>,
+    profiles: Vec<KnownProfile>,
+) -> Result<Discovery> {
+    let project = state
+        .inner()
+        .active_project()
+        .ok()
+        .map(|scope| std::path::PathBuf::from(scope.root));
+    blocking(move || {
+        let env = discovery::system_env();
+        Ok(discovery::discover(project.as_deref(), &env, &profiles))
+    })
+    .await
 }
 
 #[tauri::command]

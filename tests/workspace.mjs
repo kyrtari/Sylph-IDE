@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, readFile, writeFile, cp, access, rename } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 
 const target = resolve("src-tauri/target");
 const fixture = await mkdtemp(join(target, "p3-"));
@@ -14,10 +14,7 @@ const settings = process.argv[2] ? JSON.parse(await readFile(process.argv[2],"ut
 const source = settings.source ?? join(fixture, "Zephyr 源码");
 const env = {source,...settings.tools};
 const locate = async (page, path) => {
-  await page.keyboard.press("Control+k");
-  await page.keyboard.press("Control+o");
-  await page.getByRole("textbox", {name:"打开工程"}).fill(path);
-  await page.getByRole("button",{name:"打开",exact:true}).click();
+  await openProject(page, profile, path);
 };
 function view(page) {
   const row = name => page.locator(".entry .item").filter({hasText:name}).first();

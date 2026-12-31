@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { mkdtemp, readFile, mkdir, writeFile, cp, appendFile } from "node:fs/promises";
 import { join, resolve, dirname, delimiter } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 
 const [cache,gdb,qemu] = process.argv.slice(2);
 assert(cache && gdb && qemu, "Pass CMakeCache.txt, ARM GDB and qemu-system-arm executable paths");
@@ -62,9 +62,7 @@ try {
     const button=name=>page.getByRole("button",{name,exact:true}).first();
     const panel=page.locator(".debug-panel");
     const row=text=>page.locator("aside button.item").filter({hasText:text}).first();
-    await press("Control+k");await press("Control+o");
-    await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-    await button("打开").click();
+    await openProject(page, profile, project);
     await row("src").click();
     await row("main.c").dblclick();
     await page.locator(".view-lines").filter({hasText:"Heartbeat"}).waitFor();

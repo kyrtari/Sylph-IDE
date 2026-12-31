@@ -40,7 +40,6 @@
           </label>
         {/each}
         <div class="note">
-          <span>折叠面板可暂停查询。</span>
           {#if state.selected.length}
             <button class="primary" onclick={manage}>完成</button>
           {/if}
@@ -79,7 +78,7 @@
   label, .title { display: flex; align-items: center; gap: 8px; height: 28px; cursor: pointer; }
   label:hover { background: var(--hover); }
   input { accent-color: var(--accent); }
-  .note { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .note { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 10px; }
   .note button { padding: 3px 10px; }
   .title { width: 100%; padding-left: 6px; background: var(--panel); border-top: 1px solid var(--line); font-weight: 600; }
   .title span { display: flex; }

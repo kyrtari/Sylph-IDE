@@ -41,6 +41,14 @@
     ws.project ? (ws.project.root.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || ws.project.root) : "",
   );
   const canSwitch = $derived(!build.running && !build.edited);
+  const taskParams = $derived.by(() => {
+    const config = shownTask?.config;
+    if (!config) return null;
+    const conf = (config.extra_conf ?? "").split(/[\r\n;]+/).map(item => item.trim()).filter(Boolean);
+    const overlay = (config.dtc_overlay ?? "").split(/[\r\n;]+/).map(item => item.trim()).filter(Boolean);
+    const args = (config.extra_args ?? "").split(/\s+/).filter(Boolean);
+    return conf.length || overlay.length || args.length ? { conf, overlay, args } : null;
+  });
   const taskTag = $derived.by(() => {
     if (build.running) return { text: "运行中", tone: "warn" };
     const task = build.task;
@@ -185,8 +193,6 @@
           <button type="button" class="pg-btn sm" title="删除配置" disabled={build.running || build.edited || build.configs.length < 2} onclick={remove}><Trash2 size={14} />删除</button>
         </div>
       </div>
-    {:else}
-      <p class="pg-rail-empty">从欢迎页打开本地工程后，可在这里管理构建目标。</p>
     {/if}
   </aside>
   <div class="pg-pane">
@@ -213,9 +219,7 @@
     {/if}
     <div class="pg-scroll">
       <div class={["pg-body", { "pg-tight": !!ws.project }]}>
-        {#if !ws.project}
-          <p class="pg-muted">请从欢迎页打开本地工程，再配置构建目标。</p>
-        {:else}
+        {#if ws.project}
           <div class="pg-ov">
             {#if snapshot}
               <span class="pg-si {snapshot.build_ok ? "ok" : "bad"}" title={snapshot.build_message}>
@@ -247,7 +251,7 @@
             </ul>
           {/if}
           <div class="pg-group" inert={build.running}>
-            <div class="pg-group-head">构建目标<small>保存后顶部「构建」与「烧录」使用这份配置</small></div>
+            <div class="pg-group-head">构建目标</div>
             <div class="pg-grid" oninput={() => message = ""}>
               <div class="pg-field">
                 <div class="pg-field-label"><label for="config-env">Zephyr 环境</label></div>
@@ -291,15 +295,45 @@
               </div>
             </div>
           </div>
+          <div class="pg-group" inert={build.running}>
+            <div class="pg-group-head">构建参数<small>可选</small></div>
+            <div class="pg-grid" oninput={() => message = ""}>
+              <div class="pg-field span2">
+                <div class="pg-field-label">
+                  <label for="config-conf">额外配置文件</label>
+                  <span class="pg-opt">EXTRA_CONF_FILE · 每行一个 .conf</span>
+                </div>
+                <textarea id="config-conf" class="pg-input pg-textarea mono" rows="2" aria-label="额外配置文件"
+                  bind:value={draft.extra_conf} placeholder="相对应用目录，例如 boards/nucleo_g474re.conf"></textarea>
+              </div>
+              <div class="pg-field span2">
+                <div class="pg-field-label">
+                  <label for="config-overlay">DTC overlay</label>
+                  <span class="pg-opt">EXTRA_DTC_OVERLAY_FILE · 每行一个 .overlay</span>
+                </div>
+                <textarea id="config-overlay" class="pg-input pg-textarea mono" rows="2" aria-label="DTC overlay"
+                  bind:value={draft.dtc_overlay} placeholder="相对应用目录，例如 boards/extra.overlay"></textarea>
+              </div>
+              <div class="pg-field span2">
+                <div class="pg-field-label">
+                  <label for="config-args">额外参数</label>
+                  <span class="pg-opt">白名单：仅 -DCONFIG_&lt;名称&gt;=&lt;值&gt;</span>
+                </div>
+                <textarea id="config-args" class="pg-input pg-textarea mono" rows="2" aria-label="额外参数"
+                  bind:value={draft.extra_args} placeholder={"每行一个，例如 -DCONFIG_LOG=y\n值不能含空白；同一名称不可重复"}></textarea>
+                <small class="pg-hint">缓存与当前参数不一致时会阻断，需换用新构建目录。</small>
+              </div>
+            </div>
+          </div>
           {#if boardPicker && snapshot?.boards.length}
             <div class="pg-picker">
-              <input class="pg-input" aria-label="搜索板卡" placeholder="筛选板卡，或在板目标中直接填写完整名称" bind:value={boardQuery} />
+              <input class="pg-input" aria-label="搜索板卡" placeholder="筛选板卡" bind:value={boardQuery} />
               <div class="pg-picker-chips">
                 {#each boardOptions as board}
                   <button type="button" class="pg-chip"
                     onclick={() => { draft.board = board; boardPicker = false; boardQuery = ""; message = ""; }}>{board}</button>
                 {:else}
-                  <span class="pg-muted">没有匹配的板卡，可手填完整板目标。</span>
+                  <span class="pg-muted">没有匹配的板卡</span>
                 {/each}
               </div>
             </div>
@@ -390,6 +424,24 @@
               <dd>{shownTask.action === "clean" ? "清理任务无需核验" : shownTask.artifacts_ok ? "ELF 与 HEX 已核对" : "未通过完整产物核对"}{shownTask.flash_ready && ws.trusted && build.current && JSON.stringify(draft) === JSON.stringify(build.current) ? " · 构建核验通过" : ""}</dd>
               <dt>Runner</dt>
               <dd>配置：{shownTask.config.runner || "（自动）"} · 构建产物：{shownTask.artifacts.runner ?? "未知"}</dd>
+              <dt>构建参数</dt>
+              <dd>
+                {#if taskParams}
+                  <div class="pg-params">
+                    {#if taskParams.overlay.length}
+                      <div><span>overlay</span><code class="pg-code">{taskParams.overlay.join("; ")}</code></div>
+                    {/if}
+                    {#if taskParams.conf.length}
+                      <div><span>conf</span><code class="pg-code">{taskParams.conf.join("; ")}</code></div>
+                    {/if}
+                    {#if taskParams.args.length}
+                      <div><span>参数</span><code class="pg-code">{taskParams.args.join(" ")}</code></div>
+                    {/if}
+                  </div>
+                {:else}
+                  <span class="pg-muted">未附加额外参数</span>
+                {/if}
+              </dd>
               {#if shownTask.artifacts.elf}
                 <dt>ELF</dt>
                 <dd class="pg-code">{shownTask.artifacts.elf.path} · {shownTask.artifacts.elf.bytes} 字节 · sha256 {shownTask.artifacts.elf.sha256}</dd>
@@ -435,7 +487,7 @@
               </div>
             {/if}
           {:else}
-            <p class="pg-muted pg-task-empty">{build.running ? "构建进行中，实时日志显示在输出面板。" : "尚无构建记录。完成配置后点击顶部「构建」或按 Ctrl+Shift+B。"}</p>
+            <p class="pg-muted pg-task-empty">{build.running ? "构建进行中，实时日志显示在输出面板。" : "尚无构建记录"}</p>
           {/if}
         </section>
       </div>
@@ -448,7 +500,7 @@
           {:else if message}
             <Info size={14} /><span>{message}</span>
           {:else if build.edited}
-            <CircleAlert size={14} /><span>配置有改动，保存后可在顶部构建或烧录。</span>
+            <CircleAlert size={14} /><span>配置有改动</span>
           {:else}
             <CircleCheck size={14} /><span>配置与磁盘一致</span>
           {/if}

@@ -38,6 +38,9 @@ Rust 安装后若旧终端找不到 Cargo，重新打开终端或重启其宿主
 | P6 智能编辑与辅助 | 已接入 clangd 补全、跳转、引用与诊断及[五项右栏工具](02-architecture.md#tools) | MiniECU 隔离副本回归，用户体验待验收 |
 | P6.1 存储、索引与右键菜单 | 已统一[安装目录 `.sylph` 配置存储、日志与缓存管理](02-architecture.md#storage)，已接入[全量后台索引、Sylph Sense 状态栏及右键菜单修复](02-architecture.md#background-index) | [P6.1 用例与实测](03-acceptance.md#p61) |
 | P7 调试与候选版（已完工） | 已接入 [GDB、断点、寄存器与调用栈](02-architecture.md#debug)，支持断线恢复，已生成 Windows x64 安装包与免安装包 | [软件回归与性能实测](03-acceptance.md#p7)，稳定版发布由用户决定 |
+| P8 构建参数 | 已接入额外配置文件、DTC overlay 与额外 `-DCONFIG_*` 参数的白名单校验，纳入命令、任务记录、缓存核对与烧录凭据 | [B6 构建参数](03-acceptance.md) 与 Rust 单元测试 |
+| P9 环境自动探测 | 已接入只读自动探测：环境变量（Windows 注册表补缺）、工程 `.west/config`、配对推导与常见位置，只填空白项并标注来源；Python / west 仅由虚拟环境推导 | [B7 自动探测](03-acceptance.md) 与 Rust 单元测试 |
+| P10 交互精简 | 打开工程改为直接调用系统文件夹选择器并移除路径输入弹窗；环境页支持带二次确认的删除；按审核清单精简环境、构建配置与设置页的冗余说明文案 | W4a、E8 与桌面回归 |
 
 可选工具下载和安装、更多操作系统支持放在稳定版之后。
 

@@ -23,7 +23,7 @@
     <div class="columns">
       <section>
         <h2>开始</h2>
-        {#if ws.desktop}<button onclick={()=>ws.ask("project")}><FolderOpen/>打开工程…<kbd>Ctrl+K Ctrl+O</kbd></button>{/if}
+        {#if ws.desktop}<button onclick={()=>void ws.openProject()}><FolderOpen/>打开工程…<kbd>Ctrl+K Ctrl+O</kbd></button>{/if}
         {#if ws.project}
           <button onclick={()=>layout.showSide("files")}><FileCode/>{base(ws.project.root)}</button>
         {:else}

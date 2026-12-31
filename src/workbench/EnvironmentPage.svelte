@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { untrack } from "svelte";
-  import { CircleAlert, CircleCheck, FileSearch, FolderOpen, Info, Pencil, Plus, RefreshCw, Shield } from "@lucide/svelte";
+  import { tick, untrack } from "svelte";
+  import { CircleAlert, CircleCheck, FileSearch, FolderOpen, Info, Pencil, Plus, RefreshCw, ScanSearch, Shield, Trash2 } from "@lucide/svelte";
   import { fields, type Environments, type Paths } from "./environments.svelte";
   import type { Workspace } from "./workspace.svelte";
-  import { disk, type Check, type EnvSnapshot } from "../services/workspace";
+  import { disk, type Check, type EnvSnapshot, type Suggestion } from "../services/workspace";
   import "./pages.css";
 
   let { env, ws, applied }: { env: Environments; ws: Workspace; applied: () => void } = $props();
@@ -14,8 +14,26 @@
   let probeResult = $state.raw<EnvSnapshot | null>(null);
   let message = $state("");
   let busy = $state(false);
+  let discovering = $state(false);
+  let discovered = $state.raw<Record<string, Suggestion[]>>({});
+  let filled = $state.raw<Record<string, Suggestion>>({});
+  let notesByField = $state.raw<Record<string, string[]>>({});
+  let discoveryNotes = $state.raw<string[]>([]);
+  let discoveryRun = 0;
+  let removing = $state("");
+  function sameValue(a: string, b: string) {
+    return a.trim().replaceAll("/", "\\").toLowerCase() === b.trim().replaceAll("/", "\\").toLowerCase();
+  }
+  function resetDiscovery() {
+    discovered = {};
+    filled = {};
+    notesByField = {};
+    discoveryNotes = [];
+  }
   function load(id: string) {
     const profile = env.profiles.find(p => p.name === id);
+    discoveryRun++;
+    resetDiscovery();
     editing = id;
     name = profile?.name ?? (env.profiles.length ? "" : "默认环境");
     input = { ...profile?.input };
@@ -29,9 +47,110 @@
   });
   function change(key: string, value: string) {
     input[key] = value;
+    if (filled[key]) {
+      const rest = { ...filled };
+      delete rest[key];
+      filled = rest;
+    }
     checks = {};
     probeResult = null;
     message = "尚未应用";
+  }
+  function choose(key: string, item: Suggestion) {
+    input[key] = item.value;
+    filled = { ...filled, [key]: item };
+    checks = {};
+    probeResult = null;
+    message = "尚未应用";
+  }
+  function clearFilled() {
+    const next = { ...input };
+    for (const [key, item] of Object.entries(filled)) {
+      if (sameValue(next[key] ?? "", item.value)) next[key] = "";
+    }
+    input = next;
+    resetDiscovery();
+    checks = {};
+    probeResult = null;
+    message = "已清空自动填入";
+  }
+  function askRemove() {
+    if (locked || !canRemove) return;
+    removing = editing;
+  }
+  async function removeProfile() {
+    const target = removing;
+    removing = "";
+    if (!target) return;
+    try {
+      await env.remove(target);
+      if (editing === target) load(env.current?.name ?? "");
+      await tick();
+      message = `已删除环境 · ${target}`;
+    } catch (e) { message = String(e); }
+  }
+  function modal(node: HTMLDialogElement) {
+    node.showModal();
+    return () => { if (node.open) node.close(); };
+  }
+  async function discover() {
+    if (locked || busy || discovering) return;
+    const run = ++discoveryRun;
+    discovering = true;
+    message = "";
+    try {
+      const profiles = env.profiles
+        .filter(profile => profile.name !== editing)
+        .map(profile => ({ name: profile.name, input: profile.input }));
+      const result = await disk.discover(profiles);
+      if (run !== discoveryRun) return;
+      const next = { ...input };
+      const chosen: Record<string, Suggestion> = {};
+      const all: Record<string, Suggestion[]> = {};
+      const fieldNotes: Record<string, string[]> = {};
+      const missing: string[] = [];
+      let filledCount = 0;
+      let keptCount = 0;
+      for (const [key, label] of fields) {
+        const field = result.fields[key];
+        const suggestions = field?.suggestions ?? [];
+        if (suggestions.length) all[key] = suggestions;
+        if (field?.notes?.length) fieldNotes[key] = field.notes;
+        if ((next[key] ?? "").trim()) {
+          keptCount++;
+        } else if (suggestions.length) {
+          next[key] = suggestions[0].value;
+          chosen[key] = suggestions[0];
+          filledCount++;
+        } else {
+          missing.push(label.replace("（可选）", ""));
+        }
+      }
+      input = next;
+      discovered = all;
+      filled = chosen;
+      notesByField = fieldNotes;
+      discoveryNotes = result.notes ?? [];
+      checks = {};
+      probeResult = null;
+      const parts: string[] = [];
+      if (filledCount) parts.push(`已自动填入 ${filledCount} 项`);
+      if (keptCount) parts.push(`${keptCount} 项保留现有值`);
+      if (missing.length) parts.push(`需手动填写：${missing.join("、")}`);
+      if (filledCount) {
+        message = parts.join(" · ") + " · 请检查后点击「保存并应用」";
+      } else if (missing.length) {
+        message = parts.join(" · ");
+      } else if (keptCount) {
+        message = `${keptCount} 项已填写，未发现可自动填入的空字段`;
+      } else {
+        message = "未找到可自动填入的路径";
+      }
+    } catch (e) {
+      if (run === discoveryRun) message = "自动探测失败 · " + String(e);
+    } finally {
+      discovering = false;
+    }
   }
   async function pick(key: string, file = false) {
     try {
@@ -84,6 +203,7 @@
       if (save) {
         const title = name.trim();
         await env.apply({name:title,input:values},results,editing,probed ?? undefined);
+        resetDiscovery();
         applied();
         message = "已保存并应用" + (invalid ? " · " + invalid + " 项无效，请修正" : "") + note;
       } else {
@@ -94,11 +214,12 @@
   }
 
   const groups = [
-    { title: "源码与 SDK", note: "Zephyr 工程与工具链根目录", items: [0, 1, 2, 3] },
-    { title: "构建工具", note: "Python、west、CMake 与 Ninja", items: [4, 5, 6, 7] },
-    { title: "烧录与调试", note: "烧录工具、语言服务与调试器", items: [8, 9, 10] },
+    { title: "源码与 SDK", items: [0, 1, 2, 3] },
+    { title: "构建工具", items: [4, 5, 6, 7] },
+    { title: "烧录与调试", items: [8, 9, 10] },
   ];
   const locked = $derived(!disk.desktop || busy || env.busy || ws.build.running);
+  const canRemove = $derived(!!editing && env.profiles.some(p => p.name === editing) && !locked);
   const checked = $derived(Object.keys(checks).length > 0);
   const invalidCount = $derived(checked
     ? fields.filter(([key]) => (input[key] ?? "").trim() && !checks[key]?.path).length
@@ -112,8 +233,12 @@
         <div class="pg-cap">Zephyr</div>
         <h1>环境</h1>
       </div>
-      <button type="button" class="pg-btn sm icon" title="新建环境" aria-label="新建环境"
-        disabled={locked} onclick={() => load("")}><Plus size={16} /></button>
+      <div class="pg-rail-tools">
+        <button type="button" class="pg-btn sm icon quiet" title="删除环境" aria-label="删除环境"
+          disabled={!canRemove} onclick={askRemove}><Trash2 size={15} /></button>
+        <button type="button" class="pg-btn sm icon" title="新建环境" aria-label="新建环境"
+          disabled={locked} onclick={() => load("")}><Plus size={16} /></button>
+      </div>
     </div>
     <div class="pg-list">
       {#each env.profiles as profile (profile.name)}
@@ -129,12 +254,18 @@
           </span>
         </button>
       {:else}
-        <p class="pg-rail-empty">尚未保存环境。填写右侧路径后点击「保存并应用」创建第一个环境。</p>
+        <div class="pg-rail-empty">
+          <p>尚未保存环境</p>
+          <button type="button" class="pg-btn outline sm" disabled={locked || discovering} onclick={discover}>
+            {#if discovering}<RefreshCw size={13} class="pg-spin" />{:else}<ScanSearch size={13} />{/if}
+            自动探测本机环境
+          </button>
+        </div>
       {/each}
     </div>
     <div class="pg-rail-note">
       <Shield size={14} />
-      <span>共 {env.profiles.length} 个环境。路径只保存在本机，不写入系统 PATH。</span>
+      <span>路径只保存在本机，不写入系统 PATH。</span>
     </div>
   </aside>
   <div class="pg-pane">
@@ -158,7 +289,6 @@
           {/if}
         {/if}
       </div>
-      <p class="pg-desc">手选已有目录或文件，可单独配置源码。未填写的工具保持未配置，不会下载或改用系统 PATH。</p>
       {#if !disk.desktop}<p class="pg-notice pg-error-text">请在桌面版中配置本机环境。</p>{/if}
       {#if disk.desktop && ws.project && !ws.trusted}
         <p class="pg-notice">工程尚未信任：可静态校验并保存路径；执行工具探测与构建前会请求一次确认，未信任时不启动外部进程。</p>
@@ -166,10 +296,15 @@
     </div>
     <div class="pg-scroll">
       <div class="pg-body">
+        {#if discoveryNotes.length}
+          <div class="pg-notice pg-discovery" role="status">
+            {#each discoveryNotes as note}<p>{note}</p>{/each}
+          </div>
+        {/if}
         <fieldset class="pg-fieldset" disabled={locked}>
           {#each groups as group}
             <div class="pg-group">
-              <div class="pg-group-head">{group.title}<small>{group.note}</small></div>
+              <div class="pg-group-head">{group.title}</div>
               <div class="pg-grid">
                 {#each group.items as i}
                   {const [key, label, hint] = $derived(fields[i])}
@@ -192,6 +327,9 @@
                           onclick={() => pick(key,true)}><FileSearch size={15} /></button>
                       {/if}
                     </div>
+                    {#if filled[key]}
+                      <span class="pg-source">自动填入 · 来源：{filled[key].source}{filled[key].detail ? ` · ${filled[key].detail}` : ""}</span>
+                    {/if}
                     {#if check}
                       {const bad = $derived(!!(input[key] ?? "").trim() && !check.path)}
                       {const neutral = $derived(!(input[key] ?? "").trim() && !check.path)}
@@ -209,7 +347,15 @@
                       {#each check.candidates as item}
                         <button type="button" class="pg-candidate" onclick={() => change(key,item)}>{item}</button>
                       {/each}
+                    {:else if notesByField[key]?.length}
+                      <div class="pg-fstat neutral"><span>{notesByField[key].join("；")}</span></div>
                     {/if}
+                    {#each (discovered[key] ?? []).filter(item => !sameValue(item.value, input[key] ?? "")) as item}
+                      <div class="pg-cand-row">
+                        <button type="button" class="pg-candidate" onclick={() => choose(key, item)}>{item.value}</button>
+                        <span class="pg-cand-src">{item.source}{item.detail ? ` · ${item.detail}` : ""}</span>
+                      </div>
+                    {/each}
                   </div>
                 {/each}
               </div>
@@ -223,7 +369,7 @@
               <div class="pg-probe-row"><strong>烧录环境</strong><span class={{ failed: !probeResult.flash_ok }}>{probeResult.flash_message}</span></div>
               <div class="pg-probe-row"><strong>工作区</strong><span>{probeResult.workspace.message}</span></div>
               {#if probeResult.boards.length}
-                <div class="pg-probe-row"><strong>板卡列表</strong><span>{probeResult.boards.length} 个可用，可在「构建配置」中搜索选择</span></div>
+                <div class="pg-probe-row"><strong>板卡列表</strong><span>{probeResult.boards.length} 个可用</span></div>
               {/if}
               {#if Object.keys(probeResult.conflicts).length}
                 <div class="pg-probe-row"><strong>路径提示</strong><span>已优先使用手选路径，子进程 PATH 优先解析所选工具</span></div>
@@ -237,10 +383,34 @@
     <footer class="pg-foot">
       <span class="pg-status" role="status">
         {#if busy}<RefreshCw size={13} class="pg-spin" /><span>正在校验…</span>
+        {:else if discovering}<RefreshCw size={13} class="pg-spin" /><span>正在扫描本机环境…</span>
         {:else if message}<Info size={14} /><span>{message}</span>{/if}
       </span>
-      <button type="button" class="pg-btn outline" disabled={busy || env.busy || !disk.desktop} onclick={() => validate(false)}>校验路径</button>
-      <button type="button" class="pg-btn primary" disabled={busy || env.busy || !disk.desktop} onclick={() => validate(true)}>保存并应用</button>
+      {#if Object.keys(filled).length}
+        <button type="button" class="pg-btn outline" disabled={busy || env.busy || discovering} onclick={clearFilled}>清空自动填入</button>
+      {/if}
+      <button type="button" class="pg-btn outline" disabled={locked || discovering} onclick={discover}>
+        {#if discovering}<RefreshCw size={14} class="pg-spin" />{:else}<ScanSearch size={14} />{/if}
+        自动探测
+      </button>
+      <button type="button" class="pg-btn outline" disabled={busy || env.busy || discovering || !disk.desktop} onclick={() => validate(false)}>校验路径</button>
+      <button type="button" class="pg-btn primary" disabled={busy || env.busy || discovering || !disk.desktop} onclick={() => validate(true)}>保存并应用</button>
     </footer>
   </div>
 </div>
+{#if removing}
+  <dialog {@attach modal} aria-labelledby="env-remove-title"
+    oncancel={(event) => { event.preventDefault(); removing = ""; }}>
+    <h2 id="env-remove-title">删除环境「{removing}」？</h2>
+    <p>引用它的构建配置需重新选择环境。</p>
+    <footer>
+      <button type="button" class="secondary" onclick={() => removing = ""}>取消</button>
+      <button type="button" class="primary" onclick={() => void removeProfile()}>删除</button>
+    </footer>
+  </dialog>
+{/if}
+<style>
+  dialog { width: min(420px, 90vw); }
+  dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  dialog button { padding: 5px 13px; }
+</style>

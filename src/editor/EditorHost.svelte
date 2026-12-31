@@ -27,7 +27,7 @@
     void import("./monaco").then(({ mountEditor }) => {
       if (!alive) return;
       adapter = mountEditor(host, docs, focusMode, {
-        open:()=>{if (ws.desktop) ws.ask("project");},
+        open:()=>{if (ws.desktop) void ws.openProject();},
         close:()=>{if(ws.project)ws.request("");},
         save:()=>{void ws.saveAll();},
         navigate:references=>void intelligence.navigate(references),

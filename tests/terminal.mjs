@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 
 const root = await mkdtemp(resolve("src-tauri/target/pty-"));
 const project = join(root, "shell sample");
 await mkdir(project);
-await runDesktop(join(root,"profile"), async (page, close) => {
+const profile = join(root,"profile");
+await runDesktop(profile, async (page, close) => {
   const button = name => page.getByRole("button", {name,exact:true}).first();
   const launch = page.getByRole("button",{name:/启动 PowerShell/});
   const press = key => page.keyboard.press(key);
@@ -18,10 +19,7 @@ await runDesktop(join(root,"profile"), async (page, close) => {
   };
   const wait = (s, timeout=15000) => page.waitForFunction(text =>
     document.querySelector(".xterm-rows")?.textContent.includes(text),s,{timeout});
-  await press("Control+k");
-  await press("Control+o");
-  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-  await button("打开").click();
+  await openProject(page, profile, project);
   await page.locator(".project").getByText("shell sample",{exact:true}).waitFor();
   await press("Control+`");
   await launch.click();

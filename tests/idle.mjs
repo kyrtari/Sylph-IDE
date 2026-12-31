@@ -3,18 +3,16 @@ import { cp, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 
 const root = await mkdtemp(resolve("src-tauri/target/idle-"));
 const project = join(root, "hello_sylph");
 await cp("samples/hello_sylph", project, {recursive:true});
 console.log("Idle samples:", root);
-await runDesktop(join(root, "profile"), async (page, close, pid) => {
+const profile = join(root, "profile");
+await runDesktop(profile, async (page, close, pid) => {
   await page.setViewportSize({width:1240, height:800});
-  await page.keyboard.press("Control+k");
-  await page.keyboard.press("Control+o");
-  await page.getByRole("textbox", {name:"打开工程"}).fill(project);
-  await page.getByRole("button", {name:"打开",exact:true}).click();
+  await openProject(page, profile, project);
   await page.getByLabel("当前构建配置").waitFor();
   const row = name => page.locator("aside button.item").filter({hasText:name});
   await row("prj.conf").dblclick();

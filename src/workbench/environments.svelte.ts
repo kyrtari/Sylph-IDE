@@ -11,8 +11,8 @@ export const fields = [
   ["cmake", "CMake", "安装目录或 cmake.exe"],
   ["ninja", "Ninja", "目录或 ninja.exe"],
   ["programmer", "STM32CubeProgrammer", "安装目录或 STM32_Programmer_CLI.exe"],
-  ["clangd", "clangd（可选）", "安装目录或 clangd.exe，留空关闭 C/C++ 语言服务"],
-  ["gdb", "GDB（可选）", "交叉工具链目录或 arm-zephyr-eabi-gdb.exe，用于连接本机调试服务器"],
+  ["clangd", "clangd（可选）", "安装目录或 clangd.exe"],
+  ["gdb", "GDB（可选）", "交叉工具链目录或 arm-zephyr-eabi-gdb.exe"],
 ] as const;
 
 export type Paths = Record<string, string>;
@@ -46,20 +46,46 @@ export function createEnvironments(notify: (message: string, error?: boolean) =>
   } catch { notify("无法读取本机环境设置", true); }
   const current = $derived(profiles.find(p => p.name === active));
 
+  async function activateProfile(profile: Profile, results?: Record<string, Check>, probed?: EnvSnapshot) {
+    const stored: Profile = { name: profile.name, input: normalizedInputs(profile.input) };
+    const validation = results ?? await disk.check(stored.input);
+    const path = validation.source?.path ?? "";
+    const next = path === (source?.root ?? "") ? source : await disk.activate(path, true);
+    lastBuildProbe = null;
+    active = stored.name;
+    checks = probed?.checks ?? validation;
+    snapshot = probed && sameInputs(probed.inputs, stored.input) ? probed : null;
+    source = next;
+    return stored;
+  }
+
   async function apply(profile: Profile, results?: Record<string, Check>, previous?: string, probed?: EnvSnapshot) {
     if (busy || !disk.desktop) return;
     busy = true;
     try {
-      const stored: Profile = { name: profile.name, input: normalizedInputs(profile.input) };
-      const validation = results ?? await disk.check(stored.input);
-      const path = validation.source?.path ?? "";
-      const next = path === (source?.root ?? "") ? source : await disk.activate(path, true);
+      const stored = await activateProfile(profile, results, probed);
       profiles = [...profiles.filter(p => p.name !== stored.name && p.name !== previous), stored];
+      await saveSetting("environments", {active, profiles});
+    } finally { busy = false; }
+  }
+
+  async function remove(name: string) {
+    if (busy || !disk.desktop) return;
+    if (!profiles.some(p => p.name === name)) return;
+    busy = true;
+    try {
+      const remaining = profiles.filter(p => p.name !== name);
+      profiles = remaining;
       lastBuildProbe = null;
-      active = stored.name;
-      checks = probed?.checks ?? validation;
-      snapshot = probed && sameInputs(probed.inputs, stored.input) ? probed : null;
-      source = next;
+      if (active === name) {
+        checks = {};
+        snapshot = null;
+        if (remaining.length) await activateProfile(remaining[0]);
+        else {
+          active = "";
+          source = await disk.activate("", true);
+        }
+      }
       await saveSetting("environments", {active, profiles});
     } finally { busy = false; }
   }
@@ -107,7 +133,7 @@ export function createEnvironments(notify: (message: string, error?: boolean) =>
     get profiles() { return profiles; }, get current() { return current; },
     get source() { return source; }, get checks() { return checks; },
     get snapshot() { return snapshot; }, get busy() { return busy; },
-    apply, select, probe, ensureSnapshot, matches,
+    apply, remove, select, probe, ensureSnapshot, matches,
     async restore(name?: string) {
       try { await select(profiles.find(p => p.name === name)?.name ?? active); }
       catch (e) { notify("环境恢复失败 · " + String(e), true); }

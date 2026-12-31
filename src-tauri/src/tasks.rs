@@ -468,15 +468,17 @@ impl Tasks {
             _ => unreachable!(),
         };
 
-        if !program
-            && action != "clean"
-            && (!resolved.cache.exists || resolved.cache.empty || action == "pristine")
-        {
-            let ninja = environment::exe(&snapshot, "ninja")?.replace('\\', "/");
-            args_vec.extend([
-                "--".into(),
-                format!("-DCMAKE_MAKE_PROGRAM:FILEPATH={ninja}"),
-            ]);
+        if !program && action != "clean" {
+            let mut cmake_args = Vec::new();
+            if !resolved.cache.exists || resolved.cache.empty || action == "pristine" {
+                let ninja = environment::exe(&snapshot, "ninja")?.replace('\\', "/");
+                cmake_args.push(format!("-DCMAKE_MAKE_PROGRAM:FILEPATH={ninja}"));
+            }
+            cmake_args.extend(resolved.params.cmake_args());
+            if !cmake_args.is_empty() {
+                args_vec.push("--".into());
+                args_vec.extend(cmake_args);
+            }
         }
         let west_exe = environment::exe(&snapshot, "west")?.to_string();
         let cwd = resolved.project_root.clone();

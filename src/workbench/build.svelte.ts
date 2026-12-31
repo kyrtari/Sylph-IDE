@@ -9,7 +9,15 @@ type BuildStore = { projects: Record<string, ProjectBuilds> };
 
 
 function emptyConfig(): BuildConfig {
-  return { name: "", env: "", app: "", board: "", dir: "", runner: "" };
+  return { name: "", env: "", app: "", board: "", dir: "", runner: "", extra_args: "", extra_conf: "", dtc_overlay: "" };
+}
+
+function normalizeLines(value: string | undefined) {
+  return (value ?? "").split(/[\r\n;]+/).map(item => item.trim()).filter(Boolean).join("\n");
+}
+
+function normalizeArgs(value: string | undefined) {
+  return (value ?? "").split(/\s+/).filter(Boolean).join("\n");
 }
 
 function normalizeConfig(input: BuildConfig): BuildConfig {
@@ -20,6 +28,9 @@ function normalizeConfig(input: BuildConfig): BuildConfig {
     board: input.board.trim(),
     dir: input.dir.trim().replaceAll("\\", "/"),
     runner: input.runner.trim(),
+    extra_args: normalizeArgs(input.extra_args),
+    extra_conf: normalizeLines(input.extra_conf),
+    dtc_overlay: normalizeLines(input.dtc_overlay),
   };
 }
 
@@ -144,6 +155,9 @@ export function createBuild(deps: {
         board: "",
         dir: "build/sylph_build",
         runner: "",
+        extra_args: "",
+        extra_conf: "",
+        dtc_overlay: "",
       };
       configs = [initial];
       activeName = initial.name;
@@ -187,6 +201,9 @@ export function createBuild(deps: {
       board: base?.board ?? "",
       dir: base?.dir ? `${base.dir}_copy` : "build/sylph_build",
       runner: base?.runner ?? "",
+      extra_args: base?.extra_args ?? "",
+      extra_conf: base?.extra_conf ?? "",
+      dtc_overlay: base?.dtc_overlay ?? "",
     };
     configs = [...configs, next];
     activeName = next.name;

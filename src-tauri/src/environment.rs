@@ -115,7 +115,7 @@ impl Snapshots {
     }
 }
 
-fn sdk(p: &Path) -> bool {
+pub(crate) fn sdk(p: &Path) -> bool {
     p.join("sdk_version").is_file() && p.join("cmake").is_dir()
 }
 
@@ -526,7 +526,7 @@ fn probe_version(
     Ok(version)
 }
 
-fn manifest_source(workspace: &Path) -> PathBuf {
+pub(crate) fn manifest_source(workspace: &Path) -> PathBuf {
     let text = fs::read_to_string(workspace.join(".west/config")).unwrap_or_default();
     let mut in_manifest = false;
     let mut rel = None;

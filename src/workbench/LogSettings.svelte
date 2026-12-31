@@ -63,7 +63,7 @@
     <div class="pg-row pg-row-top">
       <div class="pg-row-text">
         <strong>日志保存目录</strong>
-        <span>保存时会创建缺少的目录。所有工程从下次任务起使用此目录，已有日志保留在原处。</span>
+        <span>已有日志保留在原处，新任务起生效。</span>
         <span>当前目录 <span class="pg-mono-note">{saved ?? fallback}</span></span>
       </div>
       <div class="pg-ctl-col">

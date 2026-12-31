@@ -80,7 +80,7 @@
       {#if ws.desktop && layout.side !== "search" && (ws.project || docs.active?.id !== "welcome")}
         <div class="tools">
           {#if ws.project}<button title="关闭工程 (Ctrl+K F)" onclick={()=>ws.request("")}><FolderClosed /></button>{/if}
-          {#if docs.active?.id !== "welcome"}<button title="打开工程 (Ctrl+K Ctrl+O)" onclick={() => ws.ask("project")}><FolderOpen /></button>{/if}
+          {#if docs.active?.id !== "welcome"}<button title="打开工程 (Ctrl+K Ctrl+O)" onclick={() => void ws.openProject()}><FolderOpen /></button>{/if}
         </div>
       {/if}
     </header>

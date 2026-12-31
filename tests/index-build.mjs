@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, mkdir, writeFile, readdir, stat, cp } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, openProject } from "./desktop.mjs";
 import { metrics } from "./sense.mjs";
 
 const [cmakeCache, clangd]=process.argv.slice(2);
@@ -48,9 +48,7 @@ await runDesktop(profile,async(page,close,pid)=>{
     metrics(pid);
     return snapshot();
   };
-  await press("Control+k");await press("Control+o");
-  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-  await button("打开").click();
+  await openProject(page, profile, project);
   await page.locator("aside button.item").filter({hasText:"src"}).first().click();
   await page.locator("aside button.file").filter({hasText:"main.c"}).first().dblclick();
   await page.locator(".view-lines").waitFor();

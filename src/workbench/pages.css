@@ -21,6 +21,7 @@
   padding: 18px 16px 8px;
 }
 .pg-rail-head > div { min-width: 0; }
+.pg-rail-tools { display: flex; align-items: center; gap: 2px; flex: none; }
 .pg-cap {
   margin-bottom: 2px;
   font-size: 11px;
@@ -156,7 +157,6 @@
 .pg-head-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pg-body { padding: 16px 28px 22px; }
 .pg-body.pg-tight { padding-top: 8px; }
-.pg-desc { margin: 5px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
 .pg-notice {
   margin: 8px 0 0;
   padding: 7px 10px;
@@ -169,6 +169,8 @@
   overflow-wrap: anywhere;
 }
 .pg-error-text { color: var(--error); }
+.pg-notice.pg-discovery { margin: 0 0 12px; display: grid; gap: 4px; }
+.pg-discovery p { margin: 0; }
 
 .pg-foot {
   flex: none;
@@ -220,6 +222,8 @@
 .pg-btn.sm { height: 28px; padding: 0 9px; gap: 5px; font-size: 12px; }
 .pg-btn.icon { width: 30px; padding: 0; }
 .pg-btn.sm.icon { width: 28px; padding: 0; }
+.pg-btn.quiet { color: var(--muted); }
+.pg-btn.quiet:hover:not(:disabled) { color: var(--text); }
 
 .pg-title-name {
   display: flex;
@@ -361,7 +365,6 @@
 .pg-ttile.pg-on .pg-tradio { border-color: var(--accent); }
 .pg-ttile.pg-on .pg-tradio::after { content: ""; width: 6px; height: 6px; border-radius: var(--radius-sm); background: var(--accent); }
 .pg-tname { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; }
-.pg-tdesc { margin-left: auto; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .pg-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pg-field { display: flex; flex-direction: column; min-width: 0; }
@@ -397,6 +400,21 @@
 .pg-input::placeholder { color: var(--muted); opacity: .72; }
 .pg-input:focus-visible { border-color: var(--accent); outline: var(--focus-ring); outline-offset: -1px; }
 .pg-input.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -.1px; }
+.pg-textarea {
+  height: auto;
+  min-height: 54px;
+  padding: 7px 9px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.pg-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 
 .pg-select-wrap { position: relative; display: inline-flex; width: 100%; min-width: 0; }
 .pg-select-wrap select {
@@ -619,6 +637,17 @@
 .pg-fmeta { color: var(--muted); }
 .pg-fdetail { color: var(--soft); }
 .pg-fwarn { color: var(--error); }
+.pg-source {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pg-cand-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 2px; }
+.pg-cand-row .pg-candidate { margin-top: 0; }
+.pg-cand-src { font-size: 11px; line-height: 1.45; color: var(--muted); }
 .pg-candidate {
   align-self: flex-start;
   display: inline-flex;
@@ -764,6 +793,10 @@
 .pg-kv dt { color: var(--muted); }
 .pg-kv dd { margin: 0; min-width: 0; color: var(--soft); overflow-wrap: anywhere; user-select: text; }
 .pg-kv dd .pg-link { margin-left: 6px; }
+.pg-params { display: grid; gap: 3px; }
+.pg-params > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pg-params span { flex: none; min-width: 38px; font-size: 11px; color: var(--muted); }
+.pg-params code { min-width: 0; overflow-wrap: anywhere; }
 .pg-code { font-family: var(--mono); font-size: 11.5px; letter-spacing: -.1px; }
 
 .pg-warn-list { margin: 8px 0 0; padding-left: 18px; color: var(--error); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -832,7 +865,8 @@
   white-space: nowrap;
 }
 .pg-link:hover:not(:disabled) { background: transparent; color: var(--accent-hover); }
-.pg-rail-empty { margin: 6px 9px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pg-rail-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 6px 9px; }
+.pg-rail-empty p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
 .pg-spin { animation: pg-spin .9s linear infinite; }
 @keyframes pg-spin { to { transform: rotate(360deg); } }

@@ -33,9 +33,11 @@
 <header data-tauri-drag-region="deep">
   <div class="identity" inert={ws.loading}>
     <div class="brand"><img src={logo} width="30" height="30" alt="" draggable="false" /><strong>Sylph</strong></div>
-    <button class="project" title="欢迎与最近工程 (Ctrl+R)" onclick={() => docs.page("welcome")}>
+    <button class="project" title={ws.project ? "欢迎与最近工程 (Ctrl+R)" : "打开工程 (Ctrl+K Ctrl+O)"}
+      onclick={() => ws.project ? docs.page("welcome") : void ws.openProject()}>
       <FolderClosed size={16} color="var(--accent)" />
-      <span>{ws.loading ? "正在打开…" : ws.project ? base(ws.project.root) : "未打开工程"}</span><ChevronDown size={13}/>
+      <span>{ws.loading ? "正在打开…" : ws.project ? base(ws.project.root) : "未打开工程"}</span>
+      {#if ws.project}<ChevronDown size={13}/>{/if}
     </button>
   </div>
   <div class="build" inert={ws.loading} role="group" aria-label="构建工具栏">

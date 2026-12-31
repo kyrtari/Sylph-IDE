@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { cp, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { runDesktop } from "./desktop.mjs";
+import { runDesktop, pickFolder } from "./desktop.mjs";
 
 const root = await mkdtemp(resolve("src-tauri/target/workbench-"));
 const project = join(root, "hello_sylph");
@@ -22,11 +22,15 @@ await runDesktop(profile, async page => {
   await page.getByTitle("最大化",{exact:true}).click();
   await page.getByTitle("还原",{exact:true}).click();
   await page.getByTitle("最大化",{exact:true}).waitFor();
-  await press("Control+k");
-  await press("Control+o");
-  await page.getByRole("textbox",{name:"打开工程"}).fill(project);
-  await button("打开").click();
+  // Opening a project goes straight to the folder picker: cancelling changes nothing, no dialog appears.
+  await pickFolder(profile, null);
+  await page.getByRole("button",{name:"未打开工程",exact:true}).click();
+  await page.getByText("未打开工程",{exact:true}).waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await pickFolder(profile, project);
+  await page.locator(".welcome").getByRole("button",{name:/打开工程/}).click();
   await active.waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
   assert(await button("构建").isDisabled());
   await button("选择板卡").click();
   const target = page.locator("#board-target");
@@ -35,10 +39,15 @@ await runDesktop(profile, async page => {
   await target.fill("nucleo_g474re");
   await page.getByLabel("应用目录").fill(".");
   await page.getByLabel("配置名称").fill("Debug");
+  await page.getByLabel("额外配置文件").fill("boards/extra.conf");
+  await page.getByLabel("DTC overlay").fill("boards/extra.overlay");
+  await page.getByLabel("额外参数").fill("-DCONFIG_LOG=y -DCONFIG_MAIN_STACK_SIZE=2048");
   assert(await active.isDisabled());
   await button("保存配置").click();
   await ready();
   assert.equal(await active.inputValue(),"Debug");
+  assert.equal(await page.getByLabel("额外参数").inputValue(),"-DCONFIG_LOG=y\n-DCONFIG_MAIN_STACK_SIZE=2048");
+  assert.equal(await page.getByLabel("额外配置文件").inputValue(),"boards/extra.conf");
   assert(await button("构建").isEnabled());
   await shot("build");
   await button("复制").click();

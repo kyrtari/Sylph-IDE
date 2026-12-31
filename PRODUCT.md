@@ -27,7 +27,7 @@ Sylph（风之精灵，呼应 Zephyr 的西风）是一款为 Zephyr RTOS 而生
 ## Operating Context
 
 - Windows x64 桌面应用（Tauri 2 + WebView2），单窗口一次打开一个工程；深浅双主题，默认深色。
-- 典型流程：欢迎页打开工程 → 确认信任 → 配置「Zephyr 环境」→ 新建「构建配置」（环境、板目标、应用目录、构建目录）→ 增量构建 / Clean / Pristine / Stop → 烧录确认 → 串口、终端或调试（本机 GDB Server + 交叉 GDB）→ 构建资源、Kconfig、Devicetree、代码大纲、Zephyr API 参考等辅助工具。
+- 典型流程：欢迎页打开工程（直接选择文件夹）→ 确认信任 → 配置「Zephyr 环境」（可点「自动探测」只读扫描本机工具填入空白项，或逐项手选；环境可带确认删除）→ 新建「构建配置」（环境、板目标、应用目录、构建目录，可选额外配置文件 / DTC overlay / `-DCONFIG_*` 参数）→ 增量构建 / Clean / Pristine / Stop → 烧录确认 → 串口、终端或调试（本机 GDB Server + 交叉 GDB）→ 构建资源、Kconfig、Devicetree、代码大纲、Zephyr API 参考等辅助工具。
 - 键位沿用 VS Code 习惯：`Ctrl+P`、`Ctrl+Shift+P`、`Ctrl+Shift+F`、`Ctrl+B`、`Ctrl+J`、`Ctrl+,`、`Ctrl+K Z` 专注模式、`F5/F9/F10/F11`、`F12/Shift+F12` 等；中文输入法组词时不抢键。
 - 数据位置：默认跟随程序目录，`.sylph` 放设置、`log` 放日志、`roming` 放缓存；用户显式设置的日志/缓存路径优先，不静默回退到系统盘。
 - 界面字体为系统自带的 Segoe UI / Microsoft YaHei UI 与等宽 Cascadia Mono / Consolas；日志、路径、寄存器、命令均以等宽文本呈现。
@@ -37,7 +37,7 @@ Sylph（风之精灵，呼应 Zephyr 的西风）是一款为 Zephyr RTOS 而生
 
 - 已交付能力（v0.3.0）：工程树与多标签编辑（Monaco：多光标、查找替换、标签拖动排序、独立撤销栈、大文件简化模式）、全工程/源码搜索与文件名搜索、命令面板、内置 PowerShell 终端（PTY，`Ctrl+J` 收起不中断）、串口监视器（UTF-8 流式解码、发送与行尾、跟随滚动、清屏、日志导出）、构建任务与日志（GCC 诊断可点击跳转）、构建配置与环境管理、烧录核对与确认、GDB 调试面板（断点、单步、调用栈、寄存器）、开发辅助工具坞（代码大纲、Zephyr API 参考、Devicetree 查看器、Kconfig 快速查询、构建资源分析）、Sylph Sense 后台索引状态、工作台设置、运行信息、信任/未保存/覆盖写入等模态确认。
 - 技术约束：Tauri 2 + Rust + Svelte 5 + TypeScript + Vite + Monaco Editor + xterm.js；技术栈已定，未经用户决定不更换。UI 只处理交互，Tauri 命令只做参数校验与转发，业务逻辑留在 Rust 模块。
-- 安全与防呆约束：禁止自动烧录或复位；编译失败不碰旧固件；代码/配置变动后烧录凭据失效；默认不启用自动 `--pristine`、不复用来源不明的非空目录；首次构建失败或取消留下的不完整新目录改名保留；任务日志与串口数据只当文本展示，不作为命令执行；关闭窗口与撤销信任均有确认。
+- 安全与防呆约束：禁止自动烧录或复位；编译失败不碰旧固件；代码/配置变动后烧录凭据失效；构建参数仅接受白名单内的 `-DCONFIG_*` 与应用目录内的 `.conf` / `.overlay` 文件，并与 CMake 缓存核对；自动探测只读环境变量、注册表补缺、工程目录与常见位置，不启动外部工具、不自动保存、不覆盖已填值，Python 与 west 只从虚拟环境推导，虚拟环境缺失时留空；删除环境需二次确认；打开工程直接调用系统文件夹选择器，取消不改变当前工程；默认不启用自动 `--pristine`、不复用来源不明的非空目录；首次构建失败或取消留下的不完整新目录改名保留；任务日志与串口数据只当文本展示，不作为命令执行；关闭窗口与撤销信任均有确认。
 - 已知边界：一个窗口一个工程（`Ctrl+R` 切换最近工程）；烧录仅支持 STM32CubeProgrammer 标准 SWD 配置；调试只连接本机 GDB Server，MiniECU 实板调试待验证；Kconfig 补全只帮助找名字，不保证依赖满足或选项启用；构建资源占用为 ELF 估算值。
 - 术语（界面中文为准）：工程、构建配置、Zephyr 环境、Zephyr 工作台、Zephyr 源码、Sylph Sense、烧录、串口、终端、调试、输出面板、开发辅助工具、专注模式、信任。
 - 许可：Apache-2.0，开源仓库 `kyrtari/Sylph-IDE`。
@@ -52,7 +52,8 @@ Sylph（风之精灵，呼应 Zephyr 的西风）是一款为 Zephyr RTOS 而生
 ## Evidence on Hand
 
 - `README.md`：产品故事、功能主张、三分钟上手、路线图、技术栈表。
-- `assets/workbench.png`：v0.2.0-alpha.1 时期的深色工作台截图（标题栏、左侧 Zephyr 工作台、示例工程、右侧串口面板）。
+- `assets/workbench-dark.png`、`assets/workbench-light.png`：v0.3.0 之后的深色 / 浅色工作台截图（工程树、main.c 编辑器与右侧串口面板），README 按 `prefers-color-scheme` 切换。
+- `assets/environment-dark.png`、`assets/environment-light.png`：自动探测填入 Zephyr 环境并标注来源的深色 / 浅色截图。
 - `assets/sylph.png`：产品 Logo。
 - `samples/hello_sylph`：内置 Zephyr 示例工程。
 - `docs/01-technology.md`、`docs/02-architecture.md`、`docs/03-acceptance.md`、`docs/04-implementation.md`：技术选型与性能原则、架构与存储规则、验收用例与实测记录、当前阶段与路线图。
