@@ -63,7 +63,7 @@ function usePalette(dark: boolean) {
       "editor.background": color("canvas"), "editor.foreground": color("text"),
       "editorLineNumber.foreground": color("gutter"), "editorLineNumber.activeForeground": color("text"),
       "editorCursor.foreground": color("accent"), "editor.lineHighlightBackground": color("highlight"),
-      "editor.lineHighlightBorder": "#00000000", "editor.selectionBackground": dark ? "#235256" : "#bde5e1",
+      "editor.lineHighlightBorder": "#00000000", "editor.selectionBackground": color("terminal-selection"),
       "editorIndentGuide.background1": color("line"), "editorIndentGuide.activeBackground1": color("border"),
       "editorWidget.background": color("panel"), "editorWidget.border": color("border"),
       "menu.background": color("panel"), "menu.foreground": color("text"),

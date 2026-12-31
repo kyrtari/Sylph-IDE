@@ -43,7 +43,7 @@
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <footer>
-        <button type="button" disabled={busy} onclick={ws.cancel}>取消</button>
+        <button type="button" class="secondary" disabled={busy} onclick={ws.cancel}>取消</button>
         <button class="primary" disabled={busy} type="submit">{job.kind==="project"?"打开":job.kind==="delete"?"确认删除":"确定"}</button>
       </footer>
     </form>
@@ -53,21 +53,16 @@
     <p>{problem.reason}</p>
     <p>重新加载会丢弃当前修改。另存为会新建副本并保留原标签。</p>
     <footer>
-      <button onclick={ws.cancel}>取消</button>
-      <button onclick={()=>ws.reload(problem.file)}>重新加载</button>
+      <button class="secondary" onclick={ws.cancel}>取消</button>
+      <button class="secondary" onclick={()=>ws.reload(problem.file)}>重新加载</button>
       <button class="primary" onclick={()=>ws.ask("copy","",problem.file)}>另存为</button>
     </footer>
   {/if}
 </dialog>
 <style>
-  dialog { width:min(490px,90vw); background:var(--canvas); color:var(--text); border:1px solid var(--line); padding:20px; box-shadow:0 5px 16px #0002; }
-  dialog::backdrop {background:#15182040;}
-  h2 {font-size:16px;margin:0 0 14px;overflow-wrap:anywhere;}
-  p {overflow-wrap:anywhere;}
-  div,footer {display:flex;gap:8px;}
-  footer {justify-content:flex-end;margin-top:18px;}
-  input {min-width:0;flex:1;padding:4px 7px;}
-  button {background:var(--panel);padding:5px 13px;}
-  .primary {background:var(--accent);color:var(--on-accent);}
-  .primary:hover:not(:disabled) {background:var(--accent-hover);}
+  dialog { width: min(480px, 90vw); }
+  div, footer { display: flex; gap: 8px; }
+  footer { justify-content: flex-end; margin-top: 18px; }
+  input { min-width: 0; flex: 1; padding: 4px 7px; }
+  button { padding: 5px 13px; }
 </style>

@@ -101,14 +101,15 @@ try {
   console.log("PASS focus chord, Escape and command palette inside editor");
 
   await press("Control+,");
-  await page.getByRole("heading", { name: "工作台设置" }).waitFor();
-  const theme = page.getByLabel("颜色主题");
-  await theme.selectOption("light");
+  await page.getByRole("heading", { name: "设置", exact: true }).waitFor();
+  const lightTheme = page.getByRole("button", { name: /Sylph 浅色/ });
+  const darkTheme = page.getByRole("button", { name: /Sylph 深色/ });
+  await lightTheme.click();
   assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
   await press("Control+w");
   await page.locator(".monaco-editor.vs").first().waitFor();
   await press("Control+,");
-  await theme.selectOption("dark");
+  await darkTheme.click();
   await press("Control+w");
   await waitText("Pulse");
   await page.locator(".monaco-editor.vs-dark").first().waitFor();

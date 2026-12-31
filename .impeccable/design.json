@@ -1,0 +1,673 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T07:18:16.461Z",
+  "title": "Design System: Sylph IDE",
+  "extensions": {
+    "colorMeta": {
+      "mint-signal": {
+        "role": "primary",
+        "displayName": "薄荷青 Mint Signal",
+        "canonical": "#60d9bc",
+        "tonalRamp": [
+          "#001c0f",
+          "#003826",
+          "#00543f",
+          "#00725a",
+          "#009076",
+          "#3cae94",
+          "#6dccb4",
+          "#a4f0db"
+        ]
+      },
+      "mint-hover": {
+        "role": "primary",
+        "displayName": "薄荷青悬停 Mint Hover",
+        "canonical": "#83e5ce",
+        "tonalRamp": [
+          "#001b11",
+          "#003628",
+          "#005241",
+          "#006f5c",
+          "#248d79",
+          "#51ab97",
+          "#7bc9b6",
+          "#aeeddd"
+        ]
+      },
+      "ink-on-mint": {
+        "role": "primary",
+        "displayName": "墨绿 On Mint",
+        "canonical": "#0d2725",
+        "tonalRamp": [
+          "#031514",
+          "#172e2c",
+          "#2f4846",
+          "#496461",
+          "#65817e",
+          "#849f9c",
+          "#a5bdbb",
+          "#cee3e1"
+        ]
+      },
+      "canvas-night": {
+        "role": "neutral",
+        "displayName": "夜潮墨 Canvas",
+        "canonical": "#10191f",
+        "tonalRamp": [
+          "#0c1317",
+          "#222a30",
+          "#3a444b",
+          "#555f67",
+          "#717c84",
+          "#8f9aa1",
+          "#afb9c0",
+          "#d7dfe5"
+        ]
+      },
+      "panel-night": {
+        "role": "neutral",
+        "displayName": "深潭 Panel",
+        "canonical": "#101c23",
+        "tonalRamp": [
+          "#0a1318",
+          "#202b31",
+          "#38444c",
+          "#526068",
+          "#6e7d85",
+          "#8d9ba3",
+          "#adbac2",
+          "#d5e0e7"
+        ]
+      },
+      "rail-night": {
+        "role": "neutral",
+        "displayName": "舱壁 Rail",
+        "canonical": "#0c161d",
+        "tonalRamp": [
+          "#0b1318",
+          "#212a31",
+          "#39444c",
+          "#545f68",
+          "#707c85",
+          "#8e9aa3",
+          "#aeb9c1",
+          "#d6dfe7"
+        ]
+      },
+      "chrome-night": {
+        "role": "neutral",
+        "displayName": "顶盖 Chrome",
+        "canonical": "#13202a",
+        "tonalRamp": [
+          "#09131a",
+          "#1f2a34",
+          "#37444f",
+          "#51606c",
+          "#6d7d89",
+          "#8c9ba7",
+          "#acb9c5",
+          "#d4e0e9"
+        ]
+      },
+      "field-night": {
+        "role": "neutral",
+        "displayName": "输入底 Field",
+        "canonical": "#13212a",
+        "tonalRamp": [
+          "#09131a",
+          "#1e2b33",
+          "#36454e",
+          "#50606b",
+          "#6d7d88",
+          "#8b9ba6",
+          "#abbac4",
+          "#d4e0e9"
+        ]
+      },
+      "line-hairline": {
+        "role": "neutral",
+        "displayName": "雾线 Line",
+        "canonical": "#273741",
+        "tonalRamp": [
+          "#08131a",
+          "#1d2b34",
+          "#35454f",
+          "#4f606b",
+          "#6c7d89",
+          "#8a9ba6",
+          "#aabac4",
+          "#d3e0e9"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "重线 Border",
+        "canonical": "#3c505c",
+        "tonalRamp": [
+          "#06131b",
+          "#1b2b35",
+          "#324551",
+          "#4c616d",
+          "#697e8b",
+          "#879ca8",
+          "#a8bbc6",
+          "#d1e1eb"
+        ]
+      },
+      "text-frost": {
+        "role": "neutral",
+        "displayName": "霜白 Text",
+        "canonical": "#d7e5e9",
+        "tonalRamp": [
+          "#0b1315",
+          "#212b2d",
+          "#394548",
+          "#546063",
+          "#707d80",
+          "#8f9b9e",
+          "#aebabd",
+          "#d6e0e3"
+        ]
+      },
+      "text-soft": {
+        "role": "neutral",
+        "displayName": "柔灰 Soft",
+        "canonical": "#b0c4cf",
+        "tonalRamp": [
+          "#081319",
+          "#1d2b33",
+          "#35454e",
+          "#4f616a",
+          "#6b7d87",
+          "#8a9ba5",
+          "#aabac3",
+          "#d2e1e8"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "哑灰 Muted",
+        "canonical": "#91a9b6",
+        "tonalRamp": [
+          "#05141b",
+          "#192c35",
+          "#314650",
+          "#4b616d",
+          "#687e8a",
+          "#869ca8",
+          "#a7bbc6",
+          "#d0e1eb"
+        ]
+      },
+      "hover-slate": {
+        "role": "neutral",
+        "displayName": "悬停青灰 Hover",
+        "canonical": "#20323b",
+        "tonalRamp": [
+          "#07131a",
+          "#1c2b33",
+          "#33454e",
+          "#4e616b",
+          "#6a7e88",
+          "#889ca6",
+          "#a9bbc4",
+          "#d2e1e9"
+        ]
+      },
+      "selection-teal": {
+        "role": "neutral",
+        "displayName": "选中深青 Selection",
+        "canonical": "#163b3d",
+        "tonalRamp": [
+          "#001617",
+          "#0e2e30",
+          "#26494b",
+          "#406567",
+          "#5d8284",
+          "#7ca0a2",
+          "#9ebfc0",
+          "#c9e4e6"
+        ]
+      },
+      "error-coral": {
+        "role": "tertiary",
+        "displayName": "珊瑚红 Error",
+        "canonical": "#ff9f92",
+        "tonalRamp": [
+          "#2f0000",
+          "#510706",
+          "#73231d",
+          "#943f36",
+          "#b45d53",
+          "#d37d72",
+          "#f09f94",
+          "#ffcac0"
+        ]
+      },
+      "amber-folder": {
+        "role": "tertiary",
+        "displayName": "琥珀 Amber",
+        "canonical": "#efb872",
+        "tonalRamp": [
+          "#270600",
+          "#451d00",
+          "#633600",
+          "#825100",
+          "#a16f27",
+          "#bf8e4e",
+          "#dcae76",
+          "#fdd7a8"
+        ]
+      },
+      "green-comment": {
+        "role": "tertiary",
+        "displayName": "薄荷绿 Comment",
+        "canonical": "#72d6b0",
+        "tonalRamp": [
+          "#001c09",
+          "#00371e",
+          "#005336",
+          "#007050",
+          "#238e6c",
+          "#50ac8b",
+          "#7acbab",
+          "#aeefd3"
+        ]
+      },
+      "violet-symbol": {
+        "role": "tertiary",
+        "displayName": "淡紫 Purple",
+        "canonical": "#b4abf0",
+        "tonalRamp": [
+          "#130730",
+          "#2a1e50",
+          "#423871",
+          "#5d5391",
+          "#7970b0",
+          "#978fcd",
+          "#b6afe9",
+          "#ddd7ff"
+        ]
+      },
+      "blue-type": {
+        "role": "tertiary",
+        "displayName": "天蓝 Blue",
+        "canonical": "#86bde4",
+        "tonalRamp": [
+          "#00132a",
+          "#002c48",
+          "#104767",
+          "#2e6386",
+          "#4c81a5",
+          "#6d9fc2",
+          "#90bede",
+          "#bee4ff"
+        ]
+      },
+      "number-coral": {
+        "role": "tertiary",
+        "displayName": "珊瑚橙 Number",
+        "canonical": "#e7a587",
+        "tonalRamp": [
+          "#280300",
+          "#471800",
+          "#673116",
+          "#864c31",
+          "#a5694d",
+          "#c3886d",
+          "#e0a990",
+          "#ffd2bd"
+        ]
+      },
+      "gutter-slate": {
+        "role": "neutral",
+        "displayName": "行号灰 Gutter",
+        "canonical": "#8196a2",
+        "tonalRamp": [
+          "#06131a",
+          "#1b2b34",
+          "#33454f",
+          "#4d616c",
+          "#6a7e89",
+          "#889ca7",
+          "#a8bbc5",
+          "#d1e1ea"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "仅欢迎页产品名 h1（27px/1.25，500）。"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "页面标题 h1：构建配置、Zephyr 环境、工作台设置、运行信息（21px/600）。"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "卡片与区块标题 h2（15px/600）、对话框标题（16–17px）、侧栏标题（14px/600）。"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "全局正文 13px/1.45：标签页、按钮、树行、表单标签。"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "元信息 12px：状态栏、徽标、kbd、说明小字、日志流标签；11px 仅用于极小标签。"
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "顶栏品牌名与对话框标题（16px/600）。"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "欢迎页区块标题 h2（17px/500）。"
+      },
+      "body-lg": {
+        "displayName": "Body Large",
+        "purpose": "构建配置输入框、侧栏标题等 14px 文字。"
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "日志 stream 标签、断点绑定状态（11px）。"
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "路径、日志、串口、命令、寄存器与哈希（12–13px）。"
+      }
+    },
+    "themes": {
+      "dark": {
+        "canvas": "#10191f",
+        "panel": "#101c23",
+        "rail": "#0c161d",
+        "chrome": "#13202a",
+        "field": "#13212a",
+        "line": "#273741",
+        "border": "#3c505c",
+        "text": "#d7e5e9",
+        "soft": "#b0c4cf",
+        "muted": "#91a9b6",
+        "hover": "#20323b",
+        "selection": "#163b3d",
+        "terminalSelection": "#235256",
+        "accent": "#60d9bc",
+        "onAccent": "#0d2725",
+        "accentHover": "#83e5ce",
+        "error": "#ff9f92",
+        "gutter": "#8196a2",
+        "highlight": "#152e32",
+        "folder": "#efb872",
+        "comment": "#72d6b0",
+        "purple": "#b4abf0",
+        "teal": "#58d3b9",
+        "blue": "#86bde4",
+        "number": "#e7a587"
+      },
+      "light": {
+        "canvas": "#ffffff",
+        "panel": "#f5f8fa",
+        "rail": "#ecf1f5",
+        "chrome": "#f5f8fa",
+        "field": "#ffffff",
+        "line": "#d8e2e8",
+        "border": "#bdccd6",
+        "text": "#18253a",
+        "soft": "#374f64",
+        "muted": "#4b6174",
+        "hover": "#e6edf2",
+        "selection": "#d9f0ed",
+        "terminalSelection": "#bde5e1",
+        "accent": "#00786b",
+        "onAccent": "#ffffff",
+        "accentHover": "#006358",
+        "error": "#b32128",
+        "gutter": "#647588",
+        "highlight": "#e7f5f3",
+        "folder": "#98550a",
+        "comment": "#047961",
+        "purple": "#7344b1",
+        "teal": "#006f66",
+        "blue": "#155db7",
+        "number": "#b34426"
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-dialog-soft",
+        "value": "0 5px 16px #0002",
+        "purpose": "信任、保存冲突、放弃修改等确认对话框。"
+      },
+      {
+        "name": "overlay-menu",
+        "value": "0 5px 16px #0003",
+        "purpose": "Monaco 右键菜单。"
+      },
+      {
+        "name": "overlay-palette",
+        "value": "0 6px 20px #0003",
+        "purpose": "命令面板。"
+      },
+      {
+        "name": "overlay-dialog-strong",
+        "value": "0 6px 26px #0003",
+        "purpose": "烧录确认对话框与落盘日志查看器。"
+      },
+      {
+        "name": "inset-selection-rail",
+        "value": "inset 2px 0 var(--accent)",
+        "purpose": "树行、环境页当前项的选中内标尺（不是投影）。"
+      },
+      {
+        "name": "inset-rail-strong",
+        "value": "inset 3px 0 var(--accent)",
+        "purpose": "活动栏选中与标签拖放插入位置。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "index-spin",
+        "value": "spin 1s linear infinite",
+        "purpose": "Sylph Sense 索引中的 LoaderCircle 旋转；全界面唯一持续动画。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "titlebar-collapse",
+        "value": "1140px",
+        "purpose": "顶栏隐藏品牌文字、收紧间距与窗口按钮宽度。"
+      },
+      {
+        "name": "both-docks",
+        "value": "975px",
+        "purpose": "布局阈值：窗口宽度足够时才同时显示左右栏。"
+      },
+      {
+        "name": "titlebar-compact",
+        "value": "940px",
+        "purpose": "顶栏隐藏构建/烧录按钮文字，仅留图标。"
+      },
+      {
+        "name": "welcome-columns",
+        "value": "610px",
+        "purpose": "容器查询：欢迎页双列转单列。"
+      },
+      {
+        "name": "docked-panels",
+        "value": "550px",
+        "purpose": "容器查询：串口工具条换行、调试三栏转纵列。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "顶栏与页面中的唯一主操作（构建、保存配置、完成），薄荷青底 + 深墨绿字。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">构建</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 15px;border:0;border-radius:5px;background:var(--accent,#60d9bc);color:var(--on-accent,#0d2725);font:500 13px/1 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;white-space:nowrap;cursor:pointer}.ds-btn-primary:hover{background:var(--accent-hover,#83e5ce)}.ds-btn-primary:active{background:var(--accent,#60d9bc)}.ds-btn-primary:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}.ds-btn-primary:disabled{opacity:.5;cursor:default}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "页面与对话框里的次要动作：透明感底面 + 1px 描边，悬停转选中深青底。",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">保存配置</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:5px 10px;border:1px solid var(--border,#3c505c);border-radius:4px;background:var(--canvas,#10191f);color:var(--text,#d7e5e9);font:400 13px/1.2 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;cursor:pointer}.ds-btn-outline:hover{background:var(--selection,#163b3d)}.ds-btn-outline:active{background:var(--hover,#20323b)}.ds-btn-outline:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}.ds-btn-outline:disabled{opacity:.5;cursor:default}"
+    },
+    {
+      "name": "Toolbar Icon Button",
+      "kind": "button",
+      "description": "顶栏布局切换与面板工具按钮：30px 见方、透明底、按下态转薄荷青。",
+      "html": "<button class=\"ds-tool-btn\" type=\"button\" aria-pressed=\"true\" title=\"切换侧边栏\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M9 3v18\"/></svg></button>",
+      "css": ".ds-tool-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--soft,#b0c4cf);cursor:pointer}.ds-tool-btn:hover{background:var(--hover,#20323b)}.ds-tool-btn:active{background:var(--selection,#163b3d)}.ds-tool-btn[aria-pressed=\"true\"]{color:var(--accent,#60d9bc)}.ds-tool-btn:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "构建配置页的大输入框：32px 高、等宽 14px、输入底 + 1px 重线描边。",
+      "html": "<input class=\"ds-input\" type=\"text\" value=\"nucleo_g474re\" aria-label=\"板目标\">",
+      "css": ".ds-input{box-sizing:border-box;height:32px;padding:4px 9px;border:1px solid var(--border,#3c505c);border-radius:4px;background:var(--field,#13212a);color:var(--text,#d7e5e9);font:14px/1.4 var(--mono,\"Cascadia Mono\",Consolas,monospace);accent-color:var(--accent,#60d9bc)}.ds-input::placeholder{color:var(--muted,#91a9b6)}.ds-input:hover{border-color:var(--soft,#b0c4cf)}.ds-input:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}.ds-input:disabled{opacity:.5}"
+    },
+    {
+      "name": "Tab",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "编辑器标签栏：41px 高、直角、右侧 1px 分隔；激活项换 canvas 底并加 2px 顶部薄荷青边。",
+      "html": "<div class=\"ds-tabbar\" role=\"tablist\"><button class=\"ds-tab\" type=\"button\" role=\"tab\" aria-selected=\"false\">prj.conf</button><button class=\"ds-tab ds-tab-active\" type=\"button\" role=\"tab\" aria-selected=\"true\">main.c</button></div>",
+      "css": ".ds-tabbar{display:flex;align-items:stretch;height:41px;background:var(--panel,#101c23);border-bottom:1px solid var(--line,#273741)}.ds-tab{display:inline-flex;align-items:center;height:41px;padding:0 11px;border:0;border-right:1px solid var(--line,#273741);border-radius:0;background:var(--panel,#101c23);color:var(--soft,#b0c4cf);font:400 13px/1 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;cursor:pointer}.ds-tab:hover{background:var(--hover,#20323b)}.ds-tab-active{border-top:2px solid var(--accent,#60d9bc);padding-bottom:2px;background:var(--canvas,#10191f);color:var(--text,#d7e5e9)}.ds-tab:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "任务状态徽标：12px、1px 描边、直角；成功用薄荷绿，警告用琥珀，失败用珊瑚红。",
+      "html": "<span class=\"ds-badge ds-badge-ok\">成功</span> <span class=\"ds-badge ds-badge-warn\">运行中</span> <span class=\"ds-badge ds-badge-failed\">失败</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--line,#273741);border-radius:0;background:var(--canvas,#10191f);color:var(--soft,#b0c4cf);font:400 12px/1.4 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif}.ds-badge-ok{color:var(--comment,#72d6b0);border-color:var(--comment,#72d6b0)}.ds-badge-warn{color:var(--folder,#efb872);border-color:var(--folder,#efb872)}.ds-badge-failed{color:var(--error,#ff9f92);border-color:var(--error,#ff9f92)}"
+    },
+    {
+      "name": "Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "模态确认框：canvas 底、1px 细线、直角、20px 内边距，仅浮层才有投影，操作右对齐。",
+      "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-labelledby=\"ds-dialog-title\"><h2 id=\"ds-dialog-title\">信任此工程并运行外部工具？</h2><p class=\"ds-dialog-path\">D:\\work\\hello_sylph</p><p>信任后可以运行工程的构建脚本和手选工具。未信任前仍可阅读和编辑文本。</p><div class=\"ds-dialog-actions\"><button class=\"ds-dialog-btn\" type=\"button\">暂不信任</button><button class=\"ds-dialog-btn ds-dialog-primary\" type=\"button\">信任并继续</button></div></div>",
+      "css": ".ds-dialog{box-sizing:border-box;width:min(480px,90vw);padding:20px;border:1px solid var(--line,#273741);border-radius:0;background:var(--canvas,#10191f);color:var(--text,#d7e5e9);box-shadow:0 5px 16px #0002;font:400 13px/1.45 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif}.ds-dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}.ds-dialog p{margin:8px 0;color:var(--soft,#b0c4cf);line-height:1.6;overflow-wrap:anywhere}.ds-dialog .ds-dialog-path{font-family:var(--mono,\"Cascadia Mono\",Consolas,monospace);font-size:12px;color:var(--text,#d7e5e9)}.ds-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.ds-dialog-btn{display:inline-flex;align-items:center;padding:5px 13px;border:1px solid var(--line,#273741);border-radius:4px;background:var(--panel,#101c23);color:var(--text,#d7e5e9);font:inherit;cursor:pointer}.ds-dialog-btn:hover{background:var(--hover,#20323b)}.ds-dialog-btn:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}.ds-dialog-primary{border-color:transparent;background:var(--accent,#60d9bc);color:var(--on-accent,#0d2725)}.ds-dialog-primary:hover{background:var(--accent-hover,#83e5ce)}"
+    },
+    {
+      "name": "Command Palette",
+      "kind": "custom",
+      "description": "顶部居中命令面板：panel 底 + 4px 圆角 + 浮层投影，搜索行 canvas 底 + 1px 薄荷青框。",
+      "html": "<div class=\"ds-palette\" role=\"dialog\" aria-label=\"命令面板\"><div class=\"ds-palette-search\"><span class=\"ds-palette-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg></span><input type=\"text\" placeholder=\"输入命令名称或快捷键\" aria-label=\"搜索命令\"><kbd>Esc</kbd></div><div class=\"ds-palette-list\"><button class=\"ds-palette-item ds-palette-selected\" type=\"button\">切换专注模式<span>Ctrl+K Z</span></button><button class=\"ds-palette-item\" type=\"button\">打开工作台设置<span>Ctrl+,</span></button></div></div>",
+      "css": ".ds-palette{box-sizing:border-box;width:min(520px,90vw);padding:5px;border:1px solid var(--border,#3c505c);border-radius:4px;background:var(--panel,#101c23);color:var(--text,#d7e5e9);box-shadow:0 6px 20px #0003;font:400 13px/1.45 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif}.ds-palette-search{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--accent,#60d9bc);background:var(--canvas,#10191f);color:var(--accent,#60d9bc)}.ds-palette-icon{display:inline-flex}.ds-palette-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--text,#d7e5e9);font:inherit}.ds-palette-search input::placeholder{color:var(--muted,#91a9b6)}.ds-palette-search kbd{font:12px var(--mono,\"Cascadia Mono\",Consolas,monospace);color:var(--soft,#b0c4cf)}.ds-palette-list{margin-top:6px}.ds-palette-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:4px 9px;border:0;border-radius:4px;background:transparent;color:var(--text,#d7e5e9);font:inherit;cursor:pointer}.ds-palette-item span{color:var(--muted,#91a9b6);font-size:12px}.ds-palette-item:hover{background:var(--hover,#20323b)}.ds-palette-item:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}.ds-palette-selected{background:var(--selection,#163b3d)}"
+    },
+    {
+      "name": "Page Rail Item",
+      "kind": "nav",
+      "description": "双栏索引页左栏条目：208px 面板底 + 1px 右分隔线；条目 8×9px 内边距、4px 圆角、6px 状态方点（正常/警告/空闲），选中项换 selection 底、accent 名称与 2px 左内标尺；新建入口为虚线方框图标 + muted 文案。",
+      "html": "<div class=\"ds-pg-rail\" aria-label=\"环境列表\"><button class=\"ds-pg-item ds-pg-on\" type=\"button\"><span class=\"ds-pg-led ds-pg-ok\"></span><span class=\"ds-pg-text\"><strong>默认环境</strong><small>当前 · 9 项已配置</small></span></button><button class=\"ds-pg-item\" type=\"button\"><span class=\"ds-pg-led\"></span><span class=\"ds-pg-text\"><strong>板卡调试</strong><small>2 项已配置</small></span></button><button class=\"ds-pg-item ds-pg-new\" type=\"button\"><span class=\"ds-pg-add\">+</span><span class=\"ds-pg-text\"><strong>新建配置</strong></span></button></div>",
+      "css": ".ds-pg-rail{display:flex;flex-direction:column;gap:2px;width:208px;padding:8px;background:var(--panel,#101c23);border:1px solid var(--line,#273741);border-right:0;box-sizing:border-box}.ds-pg-item{display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:4px;background:transparent;color:var(--text,#d7e5e9);font:400 13px/1.45 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;text-align:left;cursor:pointer}.ds-pg-item:hover{background:var(--hover,#20323b)}.ds-pg-on,.ds-pg-on:hover{background:var(--selection,#163b3d);box-shadow:inset 2px 0 var(--accent,#60d9bc)}.ds-pg-led{flex:none;width:6px;height:6px;margin-top:5px;border-radius:3px;background:var(--muted,#91a9b6)}.ds-pg-ok{background:var(--comment,#72d6b0)}.ds-pg-text{display:flex;flex-direction:column;gap:1px;min-width:0}.ds-pg-text strong{font-size:13px;font-weight:500;color:var(--text,#d7e5e9)}.ds-pg-on .ds-pg-text strong{color:var(--accent,#60d9bc)}.ds-pg-text small{font-size:11px;color:var(--muted,#91a9b6)}.ds-pg-new{align-items:center;gap:8px}.ds-pg-new strong{font-weight:400;color:var(--muted,#91a9b6)}.ds-pg-add{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1px dashed var(--border,#3c505c);border-radius:4px;color:var(--muted,#91a9b6);font-size:13px;line-height:1}.ds-pg-item:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}"
+    },
+    {
+      "name": "Preference Row",
+      "kind": "custom",
+      "description": "偏好行：左 13px 标题 + 11px 说明，右控件；开关 32×18（12px 方钮，开启换 accent 底并右移 14px）；步进器 30px 高、36px 等宽读数与 11px 单位；最小 46px 高、底部 1px 发丝线。",
+      "html": "<div class=\"ds-pg-rows\"><div class=\"ds-pg-row\"><div class=\"ds-pg-rowtext\"><strong>显示行号</strong><span>在代码左侧显示行号栏</span></div><button class=\"ds-pg-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"显示行号\"></button></div><div class=\"ds-pg-row\"><div class=\"ds-pg-rowtext\"><strong>字号</strong><span>编辑器正文大小，11–22 px</span></div><div class=\"ds-pg-stepper\"><button type=\"button\" aria-label=\"减小字号\">−</button><span class=\"ds-pg-val\">15</span><button type=\"button\" aria-label=\"增大字号\">+</button><span class=\"ds-pg-unit\">px</span></div></div><div class=\"ds-pg-row\"><div class=\"ds-pg-rowtext\"><strong>自动换行</strong><span>长行在编辑区宽度内折行显示</span></div><button class=\"ds-pg-switch\" type=\"button\" role=\"switch\" aria-checked=\"false\" aria-label=\"自动换行\"></button></div></div>",
+      "css": ".ds-pg-rows{display:flex;flex-direction:column;font:400 13px/1.45 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif}.ds-pg-row{display:flex;align-items:center;gap:16px;min-height:46px;padding:7px 0;border-bottom:1px solid var(--line,#273741)}.ds-pg-row:last-child{border-bottom:0}.ds-pg-rowtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ds-pg-rowtext strong{font-size:13px;font-weight:400;color:var(--text,#d7e5e9);line-height:1.35}.ds-pg-rowtext span{font-size:11px;color:var(--muted,#91a9b6);line-height:1.45}.ds-pg-switch{position:relative;flex:none;width:32px;height:18px;padding:0;border:1px solid var(--border,#3c505c);border-radius:3px;background:var(--field,#13212a);cursor:pointer}.ds-pg-switch::after{content:\"\";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:3px;background:var(--muted,#91a9b6)}.ds-pg-switch[aria-checked=\"true\"]{background:var(--accent,#60d9bc);border-color:var(--accent,#60d9bc)}.ds-pg-switch[aria-checked=\"true\"]::after{transform:translateX(14px);background:var(--on-accent,#0d2725)}.ds-pg-stepper{flex:none;display:inline-flex;align-items:center;height:30px;border:1px solid var(--border,#3c505c);border-radius:4px;background:var(--field,#13212a);overflow:hidden}.ds-pg-stepper button{display:grid;place-items:center;width:28px;height:100%;padding:0;border:0;background:transparent;color:var(--soft,#b0c4cf);cursor:pointer}.ds-pg-stepper button:hover{background:var(--hover,#20323b);color:var(--text,#d7e5e9)}.ds-pg-val{display:grid;place-items:center;min-width:36px;height:100%;border-inline:1px solid var(--line,#273741);font:400 13px var(--mono,\"Cascadia Mono\",Consolas,monospace);color:var(--text,#d7e5e9)}.ds-pg-unit{padding:0 8px 0 2px;font-size:11px;color:var(--muted,#91a9b6)}.ds-pg-switch:focus-visible,.ds-pg-stepper button:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}"
+    },
+    {
+      "name": "Page Tag",
+      "kind": "chip",
+      "description": "双栏页面页头状态标签：20px 高、11px、3px 圆角、1px 线；accent 用于当前项（selection 底），ok 用薄荷绿，warn 用琥珀，bad 用珊瑚红。",
+      "html": "<span class=\"ds-pg-tag ds-pg-tag-accent\">当前环境</span> <span class=\"ds-pg-tag ds-pg-tag-ok\">已校验</span> <span class=\"ds-pg-tag ds-pg-tag-warn\">未保存改动</span> <span class=\"ds-pg-tag ds-pg-tag-bad\">失败</span>",
+      "css": ".ds-pg-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border:1px solid var(--line,#273741);border-radius:3px;background:transparent;color:var(--muted,#91a9b6);font:400 11px/1 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;white-space:nowrap}.ds-pg-tag-accent{border-color:var(--border,#3c505c);background:var(--selection,#163b3d);color:var(--accent,#60d9bc)}.ds-pg-tag-ok{color:var(--comment,#72d6b0)}.ds-pg-tag-warn{color:var(--folder,#efb872)}.ds-pg-tag-bad{color:var(--error,#ff9f92)}"
+    },
+    {
+      "name": "Page Footer",
+      "kind": "custom",
+      "description": "双栏页面底部操作栏：53px 高、canvas 底 + 1px 顶线；左侧 12px 状态（图标 + 文案），右侧按钮组（outline sm / primary）。",
+      "html": "<div class=\"ds-pg-foot\"><span class=\"ds-pg-status\">配置与磁盘一致</span><button class=\"ds-pg-btn ds-pg-outline\" type=\"button\">校验目录与缓存</button><button class=\"ds-pg-btn ds-pg-outline\" type=\"button\">Pristine</button><button class=\"ds-pg-btn ds-pg-primary\" type=\"button\">保存配置</button></div>",
+      "css": ".ds-pg-foot{display:flex;align-items:center;gap:8px;min-height:53px;padding:10px 28px;background:var(--canvas,#10191f);border-top:1px solid var(--line,#273741);box-sizing:border-box;font-family:\"Segoe UI\",\"Microsoft YaHei UI\",sans-serif}.ds-pg-status{flex:1;min-width:0;font-size:12px;color:var(--muted,#91a9b6)}.ds-pg-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 9px;border:1px solid transparent;border-radius:4px;font:400 12px/1 \"Segoe UI\",\"Microsoft YaHei UI\",sans-serif;white-space:nowrap;cursor:pointer}.ds-pg-outline{border-color:var(--line,#273741);background:var(--panel,#101c23);color:var(--text,#d7e5e9)}.ds-pg-outline:hover{background:var(--selection,#163b3d)}.ds-pg-primary{border-color:transparent;background:var(--accent,#60d9bc);color:var(--on-accent,#0d2725);font-weight:500}.ds-pg-primary:hover{background:var(--accent-hover,#83e5ce)}.ds-pg-btn:focus-visible{outline:1px solid var(--accent,#60d9bc);outline-offset:-1px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "静风工作台 (Still-Air Workbench)",
+    "overview": "Sylph 的界面应当像一台校准过的桌面仪器：底面沉静、分隔清楚、读数精确，让人和代码本身占据注意力。整个工作台没有装饰性的插画、渐变或卡片堆叠，只有四档深青灰底色、1px 发丝线和一种薄荷青信号色；颜色、阴影和图标都只在传递状态或标出当前动作时出现。\n\n这是一间一直开着灯的工作间，而不是一张需要被欣赏的海报。窗口由固定尺寸的横梁（49px 顶栏、41px 标签栏、26px 状态栏）和可拖拽的分隔条组成，代码、日志、串口和诊断结果各自在面板里滚动。信息密度偏高，但节奏依靠 12px 的次级信息和等宽字体保持可读；中文界面文案短而直接，动词开头，不带营销腔。",
+    "keyCharacteristics": [
+      "深色优先的双主题：深青灰四档底面（canvas / panel / rail / chrome）+ 唯一薄荷青信号色",
+      "完全平面的工作区：无投影，靠 1px 分隔线与底色分层；投影只属于浮层",
+      "小控件、直角为主：圆角上限 5px，控件高度集中在 28–32px",
+      "等宽字体承担「事实」：路径、日志、命令、寄存器、哈希、镜像信息",
+      "克制的动效：全界面只有索引/校验中的旋转指示，其余无过渡动画",
+      "图标统一 Lucide，1.65 线宽，13–18px（活动栏 21px）"
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "每个视野只允许一个薄荷青焦点：强调色用于当前动作、当前选中与焦点环，不做大面积装饰底色（主按钮除外）。",
+        "section": "colors"
+      },
+      {
+        "name": "The Four-Surface Rule",
+        "body": "层次只由 canvas / panel / chrome / rail 四档底色加 1px `--line` 分隔线构成；不新增第五档布景底色。",
+        "section": "colors"
+      },
+      {
+        "name": "The Text Ladder Rule",
+        "body": "正文 `--text`，说明与次级信息 `--soft`，时间、计数、占位与提示 `--muted`；同屏文字不超过这三级（错误与警告例外）。",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Type Rule",
+        "body": "字重只用 400 / 500 / 600（文件图标字母为 800）；不用超大字号或字重制造层级，层级交给底色、分隔线与 12px 次级信息。",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Chassis Rule",
+        "body": "工作面由 49 / 41 / 26px 的固定横梁和可拖拽分隔条组成，内容只在各自面板内滚动，页面不产生外层滚动。",
+        "section": "layout"
+      },
+      {
+        "name": "The Split Index Rule",
+        "body": "全页设置类页面一律「左 208px 索引 + 右单一滚动面板」：分页导航、条目列表与新建入口放左栏，操作按钮集中在 53px 底部操作栏或左栏底部，不在正文顶部散落工具行，也不用卡片堆叠承载分区。",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Bench Rule",
+        "body": "工作平面永远平面；看到投影就意味着「这是会挡住工作区的浮层」。",
+        "section": "elevation"
+      },
+      {
+        "name": "The Signal, Not Shadow Rule",
+        "body": "用 accent 内标尺与 `--selection` 底色标记当前项，不用阴影或抬升表达选中。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "用 `--canvas` / `--panel` / `--chrome` / `--rail` / `--field` 与 1px `--line` 建立层次，保持工作区平面。",
+      "把 `--accent` 留给当前动作、选中、焦点与关键状态；主按钮之外不做大面积强调色铺底。",
+      "用 `--mono` 展示路径、日志、串口输出、命令、寄存器、哈希与镜像信息。",
+      "中文文案保持短句、动词开头，沿用现有术语：工程、构建配置、Zephyr 环境、Zephyr 工作台、Sylph Sense、烧录、串口、开发辅助工具、专注模式。",
+      "为所有可交互元素保留 `:focus-visible` 焦点环（1px accent，offset -1px）与 `:disabled` 的 0.5 透明态。",
+      "在深浅两套主题下同时核对对比度；浅色主题使用 `--accent #00786b`、`--canvas #ffffff`、`--panel #f5f8fa`、`--text #18253a`。",
+      "浮层只使用现有四档阴影：`0 5px 16px #0002`、`0 5px 16px #0003`、`0 6px 20px #0003`、`0 6px 26px #0003`。",
+      "图标统一 Lucide 线性图标，`stroke-width: 1.65`，常规尺寸 13–18px（活动栏 21px）。",
+      "双栏页用 12px/600 分组标题 + 11px 注脚 + 1px 发丝线分隔（`.pg-group-head`）代替卡片；字段状态行 11px 按「有效 `--comment` 对勾 / 无效 `--error` 警告 / 留空 `--muted` 纯文本」区分。"
+    ],
+    "donts": [
+      "给工作区面板加投影、卡片层叠、渐变或玻璃拟态；投影只属于模态浮层。",
+      "引入系统自带以外的 Web 字体、新图标库或装饰性插画（产品 Logo 除外）。",
+      "使用超过 5px 的圆角或胶囊按钮；标签、面板、树行与对话框保持直角。",
+      "用阴影、放大或高饱和色块表达选中——用 accent 内标尺（2–3px）与 `--selection` 底色。",
+      "新增 `--canvas` / `--panel` / `--chrome` / `--rail` 之外的布景底色，也不要把语法色（`--purple` / `--blue` / `--number` 等）当作 UI 主题色。",
+      "添加过渡动画或缓动曲线；全界面唯一的持续动效是索引与校验中的旋转指示。"
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "818daabdb7c2a483a7c8dc571288ae971c0b11d2cf75de8f9b663712188feedc"
+  }
+}

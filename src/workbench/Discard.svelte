@@ -38,26 +38,24 @@
   {/if}
   <p>{writable ? "放弃后将丢失未保存的修改。" : "示例只在内存中编辑，关闭后修改将丢失。"}</p>
   <div>
-    <button disabled={saving} onclick={() => finish(false)}>取消</button>
+    <button class="secondary" disabled={saving} onclick={() => finish(false)}>取消</button>
     {#if docs.pending?.kind === "build"}
       {#if writable}
-        <button disabled={saving} onclick={save}>全部保存并构建</button>
+        <button class="primary" disabled={saving} onclick={save}>全部保存并构建</button>
       {:else}
-        <button disabled={saving} onclick={() => finish(true)}>放弃修改并构建</button>
+        <button class="primary" disabled={saving} onclick={() => finish(true)}>放弃修改并构建</button>
       {/if}
     {:else}
-      <button disabled={saving} onclick={() => finish(true)}>{docs.pending?.kind === "window" ? "放弃并退出" : "放弃修改"}</button>
-      {#if writable}<button disabled={saving} onclick={save}>{targets.length>1?"全部保存":"保存"}</button>{/if}
+      <button class={writable ? "secondary" : "primary"} disabled={saving} onclick={() => finish(true)}>{docs.pending?.kind === "window" ? "放弃并退出" : "放弃修改"}</button>
+      {#if writable}<button class="primary" disabled={saving} onclick={save}>{targets.length>1?"全部保存":"保存"}</button>{/if}
     {/if}
   </div>
 </dialog>
 
 <style>
-  dialog { color: var(--text); background: var(--canvas); border: 1px solid var(--line); padding: 20px; }
-  dialog::backdrop { background: #15182040; }
-  p { color: var(--soft); overflow-wrap: anywhere; max-width: 420px; max-height: 25vh; overflow: auto; }
-  div { display: flex; gap: 8px; justify-content: flex-end; }
-  button { background: var(--panel); padding: 5px 14px; }
-  button:last-child { color: var(--on-accent); background: var(--accent); }
-  button:last-child:hover { background: var(--accent-hover); }
+  dialog { width: min(480px, 90vw); }
+  strong { display: block; margin-bottom: 12px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  p { max-width: 420px; max-height: 25vh; overflow: auto; }
+  div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  button { padding: 5px 13px; }
 </style>

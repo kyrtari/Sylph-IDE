@@ -5,6 +5,26 @@
   color: var(--text);
   background: var(--canvas);
   user-select: none;
+  /* Shape, depth and control rhythm shared by every dock. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --control-height: 32px;
+  --control-height-sm: 28px;
+  --focus-ring: 1px solid var(--accent);
+  --shadow-overlay-soft: 0 5px 16px #0002;
+  --shadow-overlay: 0 5px 16px #0003;
+  --shadow-overlay-palette: 0 6px 20px #0003;
+  --shadow-overlay-strong: 0 6px 26px #0003;
+  --backdrop: #15182040;
+  --backdrop-palette: #1518201c;
+  --selection-rail: inset 2px 0 var(--accent);
+  --selection-rail-strong: inset 3px 0 var(--accent);
+  --window-close: #c42b1c;
+  --editor-breakpoint: #e45353;
+  --editor-execution-bg: rgba(225, 175, 12, .23);
+  --editor-execution-rail: #dbad21;
+  --z-toast: 200;
 }
 :root, :root[data-theme="dark"] {
   color-scheme: dark;
@@ -20,6 +40,7 @@
   --muted: #91a9b6;
   --hover: #20323b;
   --selection: #163b3d;
+  --terminal-selection: #235256;
   --accent: #60d9bc;
   --on-accent: #0d2725;
   --accent-hover: #83e5ce;
@@ -48,6 +69,7 @@
   --muted: #4b6174;
   --hover: #e6edf2;
   --selection: #d9f0ed;
+  --terminal-selection: #bde5e1;
   --accent: #00786b;
   --on-accent: white;
   --accent-hover: #006358;
@@ -71,18 +93,38 @@ button:not(:where(.monaco-editor *)) {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   white-space: nowrap;
 }
-:is(input, select):not(:where(.monaco-editor *)) { background: var(--field); border: 1px solid var(--border); border-radius: 4px; accent-color: var(--accent); }
+:is(input, select):not(:where(.monaco-editor *)) { background: var(--field); border: 1px solid var(--border); border-radius: var(--radius-md); accent-color: var(--accent); }
 button:hover:not(:disabled, :where(.monaco-editor *)), summary:hover { background: var(--hover); }
 button:disabled:not(:where(.monaco-editor *)) { opacity: .5; cursor: default; }
-:focus-visible:not(:where(.monaco-editor *)) { outline: 1px solid var(--accent); outline-offset: -1px; }
+:focus-visible:not(:where(.monaco-editor *)) { outline: var(--focus-ring); outline-offset: -1px; }
 svg.lucide { flex: none; stroke-width: 1.65; }
 kbd { color: var(--soft); font: 12px var(--mono); }
 .muted { color: var(--muted); }
 .error { color: var(--error); }
+
+/* Shared button intents. Geometry stays with each toolbar or form. */
+.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.secondary { background: var(--panel); border: 1px solid var(--line); }
+.secondary:hover:not(:disabled) { background: var(--selection); }
+
+/* Shared overlay surface. Floating layers are the only place shadows belong. */
+dialog {
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 20px;
+  box-shadow: var(--shadow-overlay-soft);
+}
+dialog::backdrop { background: var(--backdrop); }
+dialog h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+dialog p { margin: 8px 0; color: var(--soft); line-height: 1.6; overflow-wrap: anywhere; }
+
 .tabbar {
   display: flex;
   align-items: stretch;
@@ -109,7 +151,7 @@ button.tab { padding: 0 11px; gap: 6px; }
 }
 .tab .name:hover:not(:disabled) { background: transparent; }
 .tools { display: flex; margin-left: auto; align-items: center; padding: 0 4px; }
-.tools button { color: var(--soft); padding: 5px; border-radius: 3px; }
+.tools button { color: var(--soft); padding: 5px; border-radius: var(--radius-sm); }
 .tools svg { width: 15px; height: 15px; }
 .tools button[aria-pressed="true"] { color: var(--accent); }
 
@@ -117,9 +159,9 @@ button.tab { padding: 0 11px; gap: 6px; }
 .monaco-menu-container, .monaco-menu .monaco-action-bar.vertical {
   background: var(--panel) !important;
   color: var(--text) !important;
-  border-radius: 5px;
+  border-radius: var(--radius-lg);
 }
-.monaco-menu-container { border: 1px solid var(--border); box-shadow: 0 5px 16px #0003; animation:none !important; opacity:1 !important; }
+.monaco-menu-container { border: 1px solid var(--border); box-shadow: var(--shadow-overlay); animation:none !important; opacity:1 !important; }
 .monaco-menu .action-item .action-menu-item { color:var(--text) !important; }
 .monaco-menu .action-item .keybinding { color:var(--soft); }
 .monaco-menu .action-item:not(.disabled):is(:hover, .focused, :focus-within) .action-menu-item {

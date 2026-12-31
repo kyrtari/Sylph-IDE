@@ -56,15 +56,26 @@ assert((await stat(join(legacy,"EBWebView/Default/Local Storage"))).isDirectory(
 console.log("PASS migration, original profile retained");
 await runDesktop(profile,async(page,close)=>{
   await page.keyboard.press("Control+,");
-  await page.getByLabel("字号").selectOption("16");
-  await page.getByLabel("颜色主题").selectOption("dark");
+  const stepFont = async target => {
+    const value = page.locator(".pg-step-val");
+    const decrease = page.getByRole("button", { name: "减小字号" });
+    const increase = page.getByRole("button", { name: "增大字号" });
+    for (let i = 0; i < 12; i++) {
+      const current = Number(await value.innerText());
+      if (current === target) return;
+      await (current < target ? increase : decrease).click();
+    }
+    assert.fail("font size not reached: " + target);
+  };
+  await stepFont(16);
+  await page.getByRole("button", { name: /Sylph 深色/ }).click();
   const path=page.locator("#cache-path");
   assert.equal(await path.getAttribute("placeholder"),join(profile,"roming"));
   await path.fill("relative");
   await path.press("Enter");
   await page.getByText(/请输入绝对路径/).waitFor();
   await path.fill(custom);
-  await page.getByText("保存缓存目录",{exact:true}).click();
+  await page.getByRole("button",{name:"保存缓存目录",exact:true}).click();
   await page.getByText(/索引目录已更新/).waitFor();
   await page.screenshot({path:join(root,"settings.png")});
   await page.getByText("清理缓存",{exact:true}).click();
@@ -77,13 +88,13 @@ await rename(join(profile,"roming"),join(profile,"old-cache"));
 await runDesktop(profile,async(page,close)=>{
   assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
   await page.keyboard.press("Control+,");
-  assert.equal(await page.getByLabel("字号").inputValue(),"16");
+  assert.equal(await page.locator(".pg-step-val").innerText(),"16");
   assert.equal(await page.locator("#task-log-path").inputValue(),log);
   assert.equal(await page.locator("#cache-path").inputValue(),custom);
   assert((await stat(join(custom,"Sylph-WebView2","EBWebView"))).isDirectory());
   await page.getByText("清理缓存",{exact:true}).click();
   await page.getByText(/已清理索引并请求 WebView2/).waitFor();
-  await page.getByText("恢复默认缓存目录",{exact:true}).click();
+  await page.getByRole("button",{name:"恢复默认缓存目录",exact:true}).click();
   await page.getByText(/索引目录已更新/).waitFor();
   close();
 });
@@ -107,7 +118,10 @@ await runDesktop(undefined,async(page,close)=>{
   assert((await stat(join(deployed,"log"))).isDirectory());
   const invalid="{damaged";
   await writeFile(current,invalid);
-  await page.getByLabel("字号").selectOption("19");
+  for (let size = Number(await page.locator(".pg-step-val").innerText()); size < 19; size++) {
+    await page.getByRole("button", { name: "增大字号" }).click();
+  }
+  assert.equal(await page.locator(".pg-step-val").innerText(), "19");
   await page.getByRole("alert").filter({hasText:"配置保存失败"}).waitFor();
   assert.equal(await readFile(current,"utf8"),invalid);
   close();

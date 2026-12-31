@@ -101,10 +101,10 @@
   select { width:auto; max-width:clamp(95px,12vw,216px); background:transparent; border-color:transparent; padding:4px 0; cursor:pointer; }
   option { background:var(--field); color:var(--text); }
   select:hover { background:var(--hover); }
-  .primary, .flash, .stop { padding:0 15px; border-radius:5px; }
-  .primary { background:var(--accent); color:var(--on-accent); margin-left:9px; }
-  .primary:hover:not(:disabled) { background:var(--accent-hover); }
+  .primary, .flash, .stop { padding:0 15px; border-radius:var(--radius-lg); }
+  .primary { margin-left:9px; }
   .flash { border:1px solid var(--border); }
+  .flash:hover:not(:disabled), .stop:hover:not(:disabled) { background: var(--selection); }
   b { font-weight:500; }
   .stop { border:1px solid currentColor; color:var(--error); }
   .end { justify-self:end; }
@@ -113,7 +113,7 @@
   .window { gap:0; }
   .window::before { margin:0 6px 0 0; }
   .window button { justify-content:center; width:45px; height:48px; border-radius:0; }
-  .window .close:hover { background:#c42b1c; color:white; }
+  .window .close:hover { background: var(--window-close); color:white; }
   @media(max-width:1140px){
     header {grid-template-columns:minmax(0,1fr) auto auto; column-gap:12px;}
     .brand strong { display:none; }

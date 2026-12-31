@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { disk } from "../services/workspace";
   import { paths, saveSetting, setting, storage, clearCache, toggleIndex } from "../services/settings.svelte";
+  import "./pages.css";
 
   const initial = String(setting("cacheDirectory") ?? "");
   let saved = $state(initial);
@@ -49,36 +50,46 @@
   }
 </script>
 
-<fieldset disabled={busy}>
-  <legend>Sylph Sense</legend>
-  <label><input type="checkbox" checked={storage.background}
-    onchange={e=>{const enabled=e.currentTarget.checked;void run(()=>toggleIndex(enabled));}}/>全量后台索引</label>
-  <p>索引当前构建配置中的源文件和头文件，支持跨文件跳转和查找引用。关闭后保留已打开文件的补全。</p>
-</fieldset>
-<fieldset disabled={busy}>
-  <legend>缓存与配置</legend>
-  <label for="cache-path">缓存目录</label>
-  <div class="path">
-    <input id="cache-path" bind:value={draft} placeholder={defaultCache}
-      onkeydown={e=>{if(e.key==="Enter" && !e.isComposing && draft.trim())void run(()=>apply());}}/>
-    <button onclick={()=>run(browse)}><FolderOpen size={15}/>浏览…</button>
+<fieldset class="pg-fieldset" disabled={busy}>
+  <div class="pg-rows">
+    <div class="pg-row">
+      <div class="pg-row-text">
+        <strong>全量后台索引</strong>
+        <span>索引当前构建配置中的源文件和头文件，支持跨文件跳转和查找引用。关闭后保留已打开文件的补全。</span>
+      </div>
+      <button type="button" class="pg-switch" role="switch" aria-checked={storage.background}
+        aria-label="全量后台索引"
+        onclick={() => { const enabled = !storage.background; void run(() => toggleIndex(enabled)); }}></button>
+    </div>
+    <div class="pg-row pg-row-top">
+      <div class="pg-row-text">
+        <strong>缓存目录</strong>
+        <span>当前目录 <span class="pg-mono-note">{saved || defaultCache}</span></span>
+        {#if !webCache}
+          <span>WebView2 使用外部指定的用户目录，清理时会跳过。</span>
+        {:else if webCache !== (saved || defaultCache)}
+          <span>WebView2 仍在使用 {webCache}，重启后切换到新目录。</span>
+        {/if}
+        <span>清理仅涉及 Sylph 索引和浏览数据。配置、会话及历史日志会保留。</span>
+        <span>配置文件 <span class="pg-mono-note">{file}</span></span>
+      </div>
+      <div class="pg-ctl-col">
+        <div class="pg-path-row">
+          <span class="pg-igroup pg-path-input">
+            <input id="cache-path" class="mono" aria-label="缓存目录" bind:value={draft} placeholder={defaultCache}
+              onkeydown={e=>{if(e.key==="Enter" && !e.isComposing && draft.trim())void run(()=>apply());}}/>
+            <button type="button" title="选择目录" aria-label="选择缓存目录" onclick={() => run(browse)}><FolderOpen size={15}/></button>
+          </span>
+          <button type="button" class="pg-btn primary sm" aria-label="保存缓存目录" disabled={!draft.trim()} onclick={() => run(()=>apply())}>保存</button>
+          <button type="button" class="pg-btn outline sm" aria-label="恢复默认缓存目录" disabled={!saved && !draft} onclick={() => run(()=>apply(true))}>恢复默认</button>
+        </div>
+        <div class="pg-path-row">
+          <button type="button" class="pg-btn outline sm" onclick={() => run(clear)}><Trash2 size={14}/>清理缓存</button>
+          <button type="button" class="pg-btn outline sm icon" title="刷新缓存占用" aria-label="刷新缓存占用" onclick={() => run(measure)}><RefreshCw size={14}/></button>
+          <span class="pg-usage">{usage}</span>
+        </div>
+        <span class={["pg-inline-status", { error: !!error }]} role="status">{error || message}</span>
+      </div>
+    </div>
   </div>
-  <div class="actions">
-    <button class="primary" disabled={!draft.trim()} onclick={()=>run(()=>apply())}>保存缓存目录</button>
-    <button disabled={!saved && !draft} onclick={()=>run(()=>apply(true))}>恢复默认缓存目录</button>
-  </div>
-  <p>当前目录　{saved || defaultCache}</p>
-  {#if !webCache}
-    <p>WebView2 使用外部指定的用户目录，清理时会跳过。</p>
-  {:else if webCache !== (saved || defaultCache)}
-    <p>WebView2 仍在使用 {webCache}，重启后切换到新目录。</p>
-  {/if}
-  <div class="actions">
-    <button onclick={()=>run(clear)}><Trash2 size={14}/>清理缓存</button>
-    <button title="刷新缓存占用" onclick={()=>run(measure)}><RefreshCw size={14}/></button>
-    <span>{usage}</span>
-  </div>
-  <p>清理仅涉及 Sylph 索引和浏览数据。配置、会话及历史日志会保留。</p>
-  <p>配置文件　{file}</p>
-  <span role="status" class={{error:!!error}}>{error || message}</span>
 </fieldset>

@@ -90,7 +90,7 @@
   .state { color:var(--muted); flex:none; }
   .host, .hint, .empty, .binding, h3 span, .level, .source { color:var(--muted); }
   form { gap:4px; }
-  input { width:52px; min-width:0; background:var(--canvas); color:var(--text); border:1px solid var(--line); border-radius:3px; padding:3px 5px; font:inherit; }
+  input { width:52px; min-width:0; background:var(--canvas); color:var(--text); border:1px solid var(--line); border-radius:var(--radius-sm); padding:3px 5px; font:inherit; }
   button { padding:3px 5px; display:inline-flex; align-items:center; gap:5px; }
   button:not(:disabled):hover, .connect { color:var(--accent); }
   .connect { border:1px solid var(--line); background:var(--canvas); }

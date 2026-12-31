@@ -15,7 +15,7 @@ await runDesktop(profile, async page => {
   const shot = name => page.screenshot({path:join(root,name+".png")});
   const title = page.locator("header[data-tauri-drag-region]");
   const active = page.getByLabel("当前构建配置");
-  const theme = page.getByLabel("颜色主题");
+  const theme = page.getByRole("button", { name: /Sylph 浅色/ });
   const ready = () => button("构建").waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
   await shot("welcome");
@@ -63,7 +63,7 @@ await runDesktop(profile, async page => {
   await page.getByTitle("移至底部").click();
   await page.getByRole("tab",{name:"工作台"}).click();
   await press("Control+,");
-  await theme.selectOption("light");
+  await theme.click();
   await press("Control+w");
   await page.locator(".monaco-editor.vs").first().waitFor();
   await shot("light");

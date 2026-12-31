@@ -63,13 +63,13 @@
 </dialog>
 
 <style>
-  dialog { margin: 5vh auto 0; width: min(520px, 90vw); padding: 5px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 6px 20px #0003; }
-  dialog::backdrop { background: #1518201c; }
+  dialog { margin: 5vh auto 0; width: min(520px, 90vw); padding: 5px; border-color: var(--border); border-radius: var(--radius-md); background: var(--panel); box-shadow: var(--shadow-overlay-palette); }
+  dialog::backdrop { background: var(--backdrop-palette); }
   .search { display: flex; align-items: center; gap: 8px; padding: 5px 8px; color: var(--accent); background: var(--canvas); border: 1px solid var(--accent); }
   input { flex: 1; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; }
   #commands { margin-top: 6px; max-height: 58vh; overflow: auto; }
-  #commands button { width: 100%; justify-content: space-between; padding: 4px 9px; }
-  [aria-selected="true"] { color: var(--text); background: var(--selection); }
+  #commands button { width: 100%; justify-content: space-between; padding: 5px 9px; }
+  #commands button[aria-selected="true"] { color: var(--text); background: var(--selection); }
   p, span { color: var(--muted); font-size: 12px; }
   p { padding-inline: 12px; }
 </style>

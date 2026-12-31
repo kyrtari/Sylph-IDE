@@ -114,7 +114,7 @@
   .bar,form{display:flex;white-space:nowrap;align-items:center;gap:6px;padding:4px 10px;font-size:12px;overflow-x:auto;background:var(--panel)}
   input,select{background:var(--canvas);border:1px solid var(--line);color:inherit;padding:3px 5px;font:inherit}
   input[type=number]{width:84px}select{max-width:180px}label{display:flex;align-items:center;gap:3px}
-  button{display:flex;align-items:center;padding:4px 6px}button:hover,.action{color:var(--accent)}.action{border:1px solid var(--line);background:var(--canvas)}
+  button{display:flex;align-items:center;padding:4px 6px}button:hover:not(:disabled),.action{color:var(--accent)}.action{border:1px solid var(--line);background:var(--canvas)}
   span{color:var(--muted)}.warn{color:var(--error)}.status,.text{flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis}
   .bar:first-child{border-bottom:1px solid var(--line);padding-block:7px}
   .bar:first-child select{flex:0 1 180px;min-width:78px}
@@ -128,5 +128,5 @@
     .status{flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
     form input{width:0}
   }
-  pre{grid-row:2;font:13.5px/1.65 var(--mono);margin:0;padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;overflow:auto}
+  pre{grid-row:2;font:13px/1.65 var(--mono);margin:0;padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;overflow:auto}
 </style>

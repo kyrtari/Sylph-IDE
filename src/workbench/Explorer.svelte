@@ -122,7 +122,7 @@
   nav { grid-area: 1/1/4/2; display: flex; flex-direction: column; align-items: stretch; background: var(--rail); color: var(--soft); border-right: 1px solid var(--line); }
   nav button { border-radius:0; height: 48px; justify-content: center; }
   nav button[aria-pressed="true"] { color: var(--accent); }
-  nav button:nth-child(-n+3)[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
+  nav button:nth-child(-n+3)[aria-pressed="true"] { box-shadow: var(--selection-rail-strong); }
   nav :global(svg) { width: 21px; height: 21px; }
   .spacer { flex: 1; }
   aside { grid-area: 1/2/4/3; display:flex; flex-direction:column; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
@@ -134,7 +134,7 @@
   summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg); }
   details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
   .row { display: flex; align-items: center; width: 100%; gap: 6px; padding: 0 9px; height: 28px; overflow:hidden; white-space: nowrap; }
-  .row[aria-current="page"] { background: var(--selection); color: var(--accent); box-shadow: inset 2px 0 var(--accent); border-radius:0; }
+  .row[aria-current="page"] { background: var(--selection); color: var(--accent); box-shadow: var(--selection-rail); border-radius:0; }
   .row.action { padding-left: 23px; }
   .nested { padding-left: 24px; }
   .file { padding-left: 44px; }

@@ -19,7 +19,7 @@ const settings = async run => runDesktop(profile, async (page, close) => {
 
 await settings(async ({page,path,button,status}) => {
   await path.fill(custom);
-  await button("保存目录").click();
+  await button("保存日志目录").click();
   await status.getByText("目录已保存").waitFor();
   assert.deepEqual(await readdir(custom), []);
   await page.screenshot({path:join(root, "settings.png")});
@@ -27,13 +27,13 @@ await settings(async ({page,path,button,status}) => {
   await path.press("Enter");
   await status.getByText(/绝对路径/).waitFor();
   await path.fill(resolve("package.json"));
-  await button("保存目录").click();
+  await button("保存日志目录").click();
   await status.getByText(/无法创建日志目录/).waitFor();
 });
 
 await settings(async ({page,path,button,status}) => {
   await page.waitForFunction(expected => document.querySelector("#task-log-path")?.value === expected, custom);
-  await button("恢复默认目录").click();
+  await button("恢复默认日志目录").click();
   await status.getByText("已恢复默认目录").waitFor();
   assert.equal(await path.inputValue(), "");
   assert.equal(await path.getAttribute("placeholder"), join(profile,"log"));

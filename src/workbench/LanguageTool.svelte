@@ -64,6 +64,6 @@
   button:hover {background:var(--hover);}
   span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   small {color:var(--muted);}
-  pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 12px;font:12px/1.55 Consolas,monospace;color:var(--soft);}
+  pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 12px;font:12px/1.55 var(--mono);color:var(--soft);}
   .action {color:var(--accent);}
 </style>

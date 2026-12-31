@@ -15,19 +15,14 @@
   <p class="path">{ws.project?.root}</p>
   <p>信任后可以运行工程的构建脚本和手选工具。若已选择 clangd，打开 C/C++ 文件时会使用当前构建配置分析代码。未信任前仍可阅读和编辑文本。</p>
   <footer>
-    <button onclick={() => void ws.resolveTrust(false)}>暂不信任</button>
+    <button class="secondary" onclick={() => void ws.resolveTrust(false)}>暂不信任</button>
     <button class="primary" onclick={() => void ws.resolveTrust(true)}>信任并继续</button>
   </footer>
 </dialog>
 
 <style>
-  dialog { width: min(480px, 90vw); color: var(--text); background: var(--canvas); border: 1px solid var(--line); padding: 20px; box-shadow: 0 5px 16px #0002; }
-  dialog::backdrop { background: #15182040; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
-  p { margin: 8px 0; color: var(--soft); line-height: 1.6; overflow-wrap: anywhere; }
+  dialog { width: min(480px, 90vw); }
   .path { font-family: var(--mono); font-size: 12px; color: var(--text); }
   footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-  button { background: var(--panel); border: 1px solid var(--line); padding: 5px 13px; }
-  .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-  .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button { padding: 5px 13px; }
 </style>

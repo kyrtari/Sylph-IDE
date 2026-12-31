@@ -6,13 +6,19 @@
   import type {Workspace} from "./workspace.svelte";
 
   let {ws,visible,dark}:{ws:Workspace;visible:boolean;dark:boolean}=$props();
-  function palette(dark: boolean) {
-    return dark
-      ? {background:"#10191f",foreground:"#d7e5e9",cursor:"#60d9bc",selectionBackground:"#235256"}
-      : {background:"#ffffff",foreground:"#18253a",cursor:"#00786b",selectionBackground:"#bde5e1"};
+  function palette() {
+    const style = getComputedStyle(document.documentElement);
+    const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+    return {
+      background: read("--canvas", "#10191f"),
+      foreground: read("--text", "#d7e5e9"),
+      cursor: read("--accent", "#60d9bc"),
+      selectionBackground: read("--terminal-selection", "#235256"),
+    };
   }
   $effect(()=>{
-    const theme = palette(dark);
+    void dark;
+    const theme = palette();
     if (terminal) terminal.options.theme = theme;
   });
   let host:HTMLDivElement;
@@ -46,7 +52,7 @@
       if(disposed || ws.project?.root!==root || !ws.trusted)return;
       if(!terminal){
         terminal=new Terminal({fontFamily:'Consolas, "Microsoft YaHei UI", monospace',fontSize:13,scrollback:3000,cursorBlink:true,
-          theme:palette(dark),minimumContrastRatio:4.5});
+          theme:palette(),minimumContrastRatio:4.5});
         fit=new FitAddon();
         terminal.loadAddon(fit);
         terminal.open(host);
@@ -96,7 +102,7 @@
   .panel{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--canvas)}
   .hidden{display:none}
   .bar{display:flex;overflow-x:auto;white-space:nowrap;align-items:center;padding:3px 10px;gap:10px;background:var(--panel);font-size:12px;min-height:30px}
-  span{color:var(--muted);overflow-wrap:anywhere}.msg{flex:1}.start,button:hover{color:var(--accent)}
+  span{color:var(--muted);overflow-wrap:anywhere}.msg{flex:1}.start,.start:hover:not(:disabled),button:hover:not(:disabled){color:var(--accent)}
   button{white-space:nowrap;padding:3px 6px} .host{min-height:0;overflow:hidden;padding:6px 8px;}
   .host :global(.xterm){height:100%}
 </style>

@@ -42,7 +42,7 @@
         <div class="note">
           <span>折叠面板可暂停查询。</span>
           {#if state.selected.length}
-            <button onclick={manage}>完成</button>
+            <button class="primary" onclick={manage}>完成</button>
           {/if}
         </div>
       </fieldset>
@@ -80,8 +80,7 @@
   label:hover { background: var(--hover); }
   input { accent-color: var(--accent); }
   .note { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 10px; }
-  .note button { padding: 3px 10px; background: var(--accent); color: var(--on-accent); }
-  .note button:hover { background: var(--accent-hover); }
+  .note button { padding: 3px 10px; }
   .title { width: 100%; padding-left: 6px; background: var(--panel); border-top: 1px solid var(--line); font-weight: 600; }
   .title span { display: flex; }
   .expanded { transform: rotate(90deg); }

@@ -117,10 +117,10 @@
   .surface { min-height: 0; flex: 1; overflow: hidden; }
   .surface :global(.sylph-breakpoint), .surface :global(.sylph-bound) {
     cursor:pointer;
-    background:radial-gradient(circle,transparent 3px,#e45353 3px 5px,transparent 5px);
+    background:radial-gradient(circle,transparent 3px,var(--editor-breakpoint) 3px 5px,transparent 5px);
   }
-  .surface :global(.sylph-bound) {background:radial-gradient(circle,#e45353 5px,transparent 5px);}
-  .surface :global(.sylph-execution) {background:rgba(225,175,12,.23);box-shadow:inset 3px 0 #dbad21;}
+  .surface :global(.sylph-bound) {background:radial-gradient(circle,var(--editor-breakpoint) 5px,transparent 5px);}
+  .surface :global(.sylph-execution) {background:var(--editor-execution-bg);box-shadow:inset 3px 0 var(--editor-execution-rail);}
   .language { margin-left:auto;overflow:hidden;text-overflow:ellipsis; }
   .locations { padding:6px 12px; font-size:12px; max-height:35%; overflow:auto; background:var(--panel); border-bottom:1px solid var(--line); }
   .locations button {display:block; padding:4px 0; color:var(--accent); text-align:left; overflow-wrap:anywhere;}

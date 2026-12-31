@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sylph · 设置 / 环境 / 构建配置 重构草案</title>
+<style>
+/* ============================================================
+   0. Tokens (mirrors src/theme.css)
+   ============================================================ */
+:root{
+  --mono:"Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;
+  --radius-sm:3px; --radius-md:4px; --radius-lg:5px;
+  --control-height:32px;
+  --selection-rail:inset 2px 0 var(--accent);
+  --radius:4px;
+}
+:root,html[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#10191f; --panel:#101c23; --rail:#0c161d; --chrome:#13202a; --field:#13212a;
+  --line:#273741; --border:#3c505c;
+  --text:#d7e5e9; --soft:#b0c4cf; --muted:#91a9b6;
+  --hover:#20323b; --selection:#163b3d;
+  --accent:#60d9bc; --on-accent:#0d2725; --accent-hover:#83e5ce;
+  --error:#ff9f92; --folder:#efb872; --comment:#72d6b0; --teal:#58d3b9; --purple:#b4abf0; --blue:#86bde4;
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --canvas:#ffffff; --panel:#f5f8fa; --rail:#ecf1f5; --chrome:#f5f8fa; --field:#ffffff;
+  --line:#d8e2e8; --border:#bdccd6;
+  --text:#18253a; --soft:#374f64; --muted:#4b6174;
+  --hover:#e6edf2; --selection:#d9f0ed;
+  --accent:#00786b; --on-accent:#ffffff; --accent-hover:#006358;
+  --error:#b32128; --folder:#98550a; --comment:#047961; --teal:#006f66; --purple:#7344b1; --blue:#155db7;
+}
+*{box-sizing:border-box}
+html{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-size:13px}
+body{margin:0;background:#070b0e;color:#cfdae0}
+.ic{display:inline-block;vertical-align:middle;flex:none}
+
+/* ============================================================
+   1. Review control bar (not part of product)
+   ============================================================ */
+.review{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px;height:46px;padding:0 18px;background:#0b1115;border-bottom:1px solid #1c2931;color:#9db0bc;font-size:12px;white-space:nowrap;overflow:hidden}
+.review .r-title{display:flex;align-items:center;gap:8px;font-weight:600;color:#e4eef3;letter-spacing:.01em}
+.review .r-title .ic{color:#60d9bc}
+.review .r-sp{flex:1}
+.review .rlab{color:#657b88;font-size:11px;margin-left:6px}
+.review .segctl{display:inline-flex;height:28px;border:1px solid #24333c;border-radius:4px;overflow:hidden}
+.review .segctl button{height:100%;padding:0 11px;background:transparent;border:0;color:#8ea3af;font:inherit;font-size:12px;cursor:pointer}
+.review .segctl button+button{border-left:1px solid #24333c}
+.review .segctl button:hover{color:#dce8ee;background:#121c22}
+.review .segctl button.on{background:#123638;color:#8ff0dc}
+.review .r-meta{color:#5f7481;font-size:11px}
+.stage{display:flex;justify-content:center;padding:18px 12px 26px;overflow:hidden}
+.holder{position:relative;width:1280px;height:860px}
+.app{position:absolute;left:0;top:0;width:1280px;height:860px;transform-origin:top left;background:var(--canvas);color:var(--text);display:grid;grid-template-rows:49px minmax(0,1fr) 26px;border:1px solid var(--line);overflow:hidden;font-size:13px;line-height:1.45;user-select:none}
+
+/* ============================================================
+   2. App shell
+   ============================================================ */
+.tb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:var(--chrome);border-bottom:1px solid var(--line);padding-left:10px;min-width:0}
+.tb-l{display:flex;align-items:center;gap:12px;min-width:0}
+.brand{display:flex;align-items:center;gap:5px;flex:none}
+.brand .logo{display:flex;color:var(--accent)}
+.brand strong{font-size:16px;font-weight:600;letter-spacing:.01em}
+.tb-sep{width:1px;height:18px;background:var(--border);flex:none}
+.proj{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:4px;min-width:0}
+.proj:hover{background:var(--hover)}
+.app .acc{color:var(--accent)}
+.app .amber{color:var(--folder)}
+.app .dim{color:var(--muted)}
+.tb-m{display:flex;align-items:center;gap:8px;justify-self:center}
+.tb-chip{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:4px;color:var(--text)}
+.tb-chip:hover{background:var(--hover)}
+.tb-chip .mono{font-size:12px}
+.tb-act{height:30px;padding:0 15px;border-radius:5px;gap:6px}
+.tb-act b{font-weight:500}
+.tb-r{display:flex;align-items:center;justify-self:end;gap:2px}
+.tb-tools{display:flex;gap:2px;padding:0 4px}
+.tbt{width:28px;height:28px;display:grid;place-items:center;border-radius:4px;color:var(--soft);background:transparent;border:0}
+.tbt:hover{background:var(--hover)}
+.tbt.on{color:var(--accent)}
+.tb-win{display:flex;margin-left:4px;height:48px}
+.tb-win button{width:45px;height:48px;display:grid;place-items:center;background:transparent;border:0;color:var(--soft);border-radius:0}
+.tb-win button:hover{background:var(--hover);color:var(--text)}
+.tb-win .x:hover{background:#c42b1c;color:#fff}
+
+.appbody{display:grid;grid-template-columns:49px 252px minmax(0,1fr);min-height:0}
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.rbtn{height:48px;display:grid;place-items:center;border:0;background:transparent;color:var(--soft);position:relative;border-radius:0}
+.rbtn:hover{background:var(--hover)}
+.rbtn.on{color:var(--accent)}
+.rbtn.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.rbtn .ic{width:20px;height:20px}
+.grow{flex:1;min-width:0}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.side-h{height:41px;flex:none;display:flex;align-items:center;padding:0 8px 0 16px;font-size:14px;font-weight:600;color:var(--text)}
+.side-tools{margin-left:auto;display:flex}
+.side-tools button{width:26px;height:26px;display:grid;place-items:center;background:transparent;border:0;border-radius:3px;color:var(--soft)}
+.side-tools button:hover{background:var(--hover)}
+.side details{border-top:1px solid var(--line);padding-bottom:6px}
+.side summary{list-style:none;display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;font-size:12px;font-weight:600;color:var(--soft)}
+.side summary::-webkit-details-marker{display:none}
+.side summary::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(-45deg);margin-top:-2px;opacity:.8}
+.side details[open] summary::before{transform:rotate(45deg);margin-top:1px}
+.srow{display:flex;align-items:center;gap:8px;height:28px;padding:0 16px;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden}
+.srow small{margin-left:auto;font-size:11px;color:var(--muted);padding-right:8px}
+.srow.nested{padding-left:26px}
+.srow.file{padding-left:42px;color:var(--text)}
+.srow.file.first{padding-left:40px}
+.srow .farrow{width:10px;display:flex;color:var(--muted);flex:none}
+.srow.saction{padding-left:26px;color:var(--soft)}
+.srow.saction.on{background:var(--selection);color:var(--accent);box-shadow:var(--selection-rail)}
+.srow .led{width:5px;height:5px;border-radius:1px;background:var(--muted);flex:none}
+.side .spacer{flex:1}
+.side .env-mini{margin-top:0;border-top:1px solid var(--line);padding-bottom:10px}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--canvas)}
+.tabbar{height:41px;flex:none;display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:6px;height:41px;padding:0 12px;font-size:13px;color:var(--soft);border-right:1px solid var(--line);white-space:nowrap}
+.tab.active{background:var(--canvas);color:var(--text);box-shadow:inset 0 2px 0 var(--accent);padding-bottom:2px}
+.tab .tx{display:grid;place-items:center;width:20px;height:20px;border:0;background:transparent;border-radius:3px;color:var(--muted);margin-left:2px;padding:0}
+.tabfill{flex:1}
+.tabtools{display:flex;align-items:center;padding:0 6px}
+.page{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--canvas)}
+.out{height:201px;flex:none;border-top:1px solid var(--line);background:var(--canvas);display:flex;flex-direction:column}
+.out-h{height:34px;flex:none;display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--line);padding-right:6px}
+.out-tabs{display:flex}
+.out-tabs span{display:flex;align-items:center;padding:0 14px;font-size:12px;color:var(--muted);border-bottom:2px solid transparent}
+.out-tabs span.on{color:var(--text);border-bottom-color:var(--accent)}
+.out-tools{margin-left:auto;display:flex;align-items:center;gap:2px}
+.out-tools button{width:24px;height:24px;display:grid;place-items:center;background:transparent;border:0;border-radius:3px;color:var(--soft)}
+.out-tools button:hover{background:var(--hover)}
+.out-body{flex:1;padding:8px 14px;font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--soft);overflow:hidden}
+.out-body .t{color:var(--muted);margin-right:10px}
+.out-body b{color:var(--text);font-weight:500}
+.statusbar{display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.sb-l,.sb-r{display:flex;align-items:center;gap:12px}
+.statusbar .dot{width:6px;height:6px;border-radius:1px;background:var(--teal)}
+
+/* ============================================================
+   3. Shared controls inside app
+   ============================================================ */
+.app button{font:inherit;color:inherit;cursor:pointer}
+.app .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 11px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--soft);font-size:13px;white-space:nowrap;line-height:1}
+.app .btn:hover{background:var(--hover);color:var(--text)}
+.app .btn.primary{background:var(--accent);color:var(--on-accent);font-weight:500}
+.app .btn.primary:hover{background:var(--accent-hover);color:var(--on-accent)}
+.app .btn.outline{background:var(--panel);border-color:var(--line);color:var(--text)}
+.app .btn.outline:hover{background:var(--selection)}
+.app .btn.ghost{color:var(--soft)}
+.app .btn.icon{width:30px;padding:0}
+.app .btn.sm{height:28px;padding:0 9px;font-size:12px;gap:5px}
+.app .inp{height:32px;width:100%;min-width:0;padding:0 9px;background:var(--field);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:13px;outline:none}
+.app .inp::placeholder{color:var(--muted);opacity:.72}
+.app .inp:focus{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.app .inp.mono,.app .mono{font-family:var(--mono);font-size:12px;letter-spacing:-.1px}
+.app .selectw{position:relative;display:inline-flex;width:100%}
+.app select{appearance:none;-webkit-appearance:none;width:100%;height:32px;padding:0 28px 0 9px;background:var(--field);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:13px;outline:none;cursor:pointer}
+.app .selectw>.ic{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.app .tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;font-size:11px;line-height:1;border:1px solid var(--line);border-radius:3px;color:var(--muted);white-space:nowrap;flex:none}
+.app .tag.accent{color:var(--accent);border-color:var(--border);background:var(--selection)}
+.app .tag.ok{color:var(--comment);border-color:var(--line)}
+.app .tag.mini{height:18px;padding:0 5px}
+.app .sw{position:relative;display:inline-block;flex:none;width:32px;height:18px;padding:0;border:1px solid var(--border);background:var(--field);border-radius:3px}
+.app .sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:2px;background:var(--muted);transition:transform .15s,background .15s}
+.app .sw[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.app .sw[aria-checked="true"]::after{transform:translateX(14px);background:var(--on-accent)}
+.app .igroup{display:flex;align-items:center;height:32px;min-width:0;background:var(--field);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.app .igroup>input{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 9px;color:var(--text);font-size:13px;outline:none}
+.app .igroup>input.mono{font-family:var(--mono);font-size:12px}
+.app .igroup>input::placeholder{color:var(--muted);opacity:.72}
+.app .igroup>.ibtn{flex:none;width:29px;height:100%;display:grid;place-items:center;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--panel);color:var(--soft);padding:0}
+.app .igroup>.ibtn:hover{background:var(--selection);color:var(--text)}
+.app .igroup:focus-within{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.app .link{display:inline-flex;align-items:center;gap:4px;background:transparent;border:0;padding:0;color:var(--accent);font-size:12px;white-space:nowrap}
+.app .link:hover{color:var(--accent-hover)}
+.app .scroll{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.app .scroll::-webkit-scrollbar{width:10px}
+.app .scroll::-webkit-scrollbar-thumb{background:var(--line);border:3px solid var(--canvas);border-radius:5px}
+.app .selectw{flex:none}
+
+/* Segmented + stepper */
+.app .stepper{display:inline-flex;align-items:center;height:30px;border:1px solid var(--border);border-radius:4px;background:var(--field);overflow:hidden;flex:none}
+.app .stepper button{width:28px;height:100%;display:grid;place-items:center;border:0;background:transparent;color:var(--soft);border-radius:0;padding:0}
+.app .stepper button:hover{background:var(--hover);color:var(--text)}
+.app .stepper .val{min-width:36px;height:100%;display:grid;place-items:center;border-inline:1px solid var(--line);font-family:var(--mono);font-size:13px;color:var(--text)}
+.app .stepper .unit{font-size:11px;color:var(--muted);padding:0 8px 0 2px}
+.app .seg{display:inline-flex;height:30px;border:1px solid var(--border);border-radius:4px;background:var(--field);overflow:hidden;flex:none}
+.app .seg button{display:flex;align-items:center;gap:6px;height:100%;padding:0 12px;border:0;background:transparent;color:var(--muted);font-size:12px;border-radius:0}
+.app .seg button+button{border-left:1px solid var(--line)}
+.app .seg button:hover{color:var(--text);background:var(--hover)}
+.app .seg button.on{background:var(--selection);color:var(--accent)}
+
+/* Preference rows (A + B) */
+.pl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pl strong{font-weight:400;font-size:13px;color:var(--text);line-height:1.35}
+.pl span{font-size:11px;color:var(--muted);line-height:1.45}
+.pref-rows{display:flex;flex-direction:column}
+.pref-row{display:flex;align-items:center;gap:16px;min-height:46px;padding:7px 0;border-bottom:1px solid var(--line)}
+.pref-row:last-child{border-bottom:0}
+.pref-row .sw{flex:none}
+
+/* Theme tiles */
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ttile{display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;background:transparent;border-radius:4px;text-align:left;min-width:0}
+.tmini{display:flex;flex-direction:column;height:100px;background:var(--tm-bg);border:1px solid var(--tm-line);border-radius:4px;overflow:hidden;transition:border-color .12s}
+.ttile:hover .tmini{border-color:var(--tm-border)}
+.ttile.on .tmini{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ttile[data-t="dark"]{--tm-bg:#10191f;--tm-panel:#0c161d;--tm-line:#273741;--tm-border:#3c505c;--tm-accent:#60d9bc;--tm-hi:#152e32;--tm-c1:#d7e5e9;--tm-c2:#72d6b0;--tm-c3:#efb872;--tm-c4:#b4abf0;--tm-c5:#91a9b6}
+.ttile[data-t="light"]{--tm-bg:#ffffff;--tm-panel:#f5f8fa;--tm-line:#d8e2e8;--tm-border:#bdccd6;--tm-accent:#00786b;--tm-hi:#e7f5f3;--tm-c1:#18253a;--tm-c2:#047961;--tm-c3:#98550a;--tm-c4:#7344b1;--tm-c5:#647588}
+.tm-top{display:flex;align-items:center;gap:4px;height:15px;padding:0 6px;background:var(--tm-panel);border-bottom:1px solid var(--tm-line);flex:none}
+.tm-mark{width:6px;height:6px;border-radius:1px;background:var(--tm-accent)}
+.tm-pill{width:22px;height:3px;border-radius:1px;background:var(--tm-line)}
+.tm-pill.s{width:12px}
+.tm-body{display:flex;flex:1;min-height:0}
+.tm-side{display:flex;flex-direction:column;gap:5px;width:23%;padding:7px 5px;background:var(--tm-panel);border-right:1px solid var(--tm-line)}
+.tm-side i{display:block;height:3px;width:72%;border-radius:1px;background:var(--tm-line)}
+.tm-side i:first-child{width:90%;background:var(--tm-accent);opacity:.8}
+.tm-code{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;padding:6px 9px;min-width:0}
+.tm-line{display:flex;align-items:center;gap:4px;height:3px}
+.tm-line.hi{height:9px;background:var(--tm-hi);border-radius:2px;padding:0 3px;margin-inline:-3px}
+.tm-line i{display:block;height:3px;border-radius:1px;flex:none}
+.tlabel{display:flex;align-items:center;gap:6px;padding:8px 2px 0;min-width:0}
+.tradio{width:12px;height:12px;flex:none;border:1px solid var(--border);border-radius:3px;display:grid;place-items:center}
+.ttile.on .tradio{border-color:var(--accent)}
+.ttile.on .tradio::after{content:"";width:6px;height:6px;background:var(--accent);border-radius:1px}
+.tname{font-size:13px;color:var(--text);font-weight:500;white-space:nowrap}
+.tdesc{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ============================================================
+   4. Direction A — Split index
+   ============================================================ */
+.a-wrap{display:flex;height:100%;min-height:0}
+.a-rail{width:208px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+.a-rail-h{padding:18px 16px 10px;flex:none}
+.a-rail-h.between{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px}
+.cap{font-size:11px;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+.a-rail h1{font-size:20px;line-height:1.25;font-weight:600;margin:0;color:var(--text)}
+.a-nav{display:flex;flex-direction:column;gap:2px;padding:4px 8px}
+.a-nav button{display:flex;align-items:center;gap:9px;height:32px;padding:0 9px;border:0;border-radius:4px;background:transparent;color:var(--soft);font-size:13px;text-align:left}
+.a-nav button:hover{background:var(--hover);color:var(--text)}
+.a-nav button.on{background:var(--selection);color:var(--accent);box-shadow:var(--selection-rail)}
+.a-nav .ic{flex:none;opacity:.9}
+.a-rail-f{margin-top:auto;padding:12px 16px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;flex:none}
+.a-rail-f.row{flex-direction:row;gap:2px;align-items:center}
+.a-rail-note{margin-top:auto;padding:12px 16px 14px;display:flex;gap:7px;font-size:11px;line-height:1.5;color:var(--muted);border-top:1px solid var(--line)}
+.a-rail-note .ic{flex:none;margin-top:2px}
+.a-pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.a-body{flex:1;min-height:0;padding:14px 28px 22px}
+.a-foot{flex:none;display:flex;align-items:center;gap:8px;padding:10px 28px;background:var(--canvas);border-top:1px solid var(--line);min-height:53px}
+.foot-status{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.foot-status .ic{flex:none;color:var(--muted)}
+.a-body section+section{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.a-sect-h{margin-bottom:10px}
+.a-sect-h h2{margin:0 0 2px;font-size:15px;font-weight:600;color:var(--text)}
+.a-sect-h p{margin:0;font-size:12px;color:var(--muted)}
+.row-ctl{display:flex;align-items:center;gap:6px;flex:none}
+.path-sm{width:286px}
+
+.env-list{display:flex;flex-direction:column;gap:2px;padding:2px 8px}
+.env-item{display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:4px;background:transparent;text-align:left}
+.env-item:hover{background:var(--hover)}
+.env-item.on{background:var(--selection);box-shadow:var(--selection-rail)}
+.ei-t{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.ei-t strong{font-size:13px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.env-item.on .ei-t strong{color:var(--accent)}
+.ei-t small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:1px;flex:none;margin-top:5px;background:var(--muted)}
+.dot.ok{background:var(--comment)}
+.dot.warn{background:var(--folder)}
+.dot.idle{background:var(--muted);opacity:.5}
+.env-item.add{align-items:center;gap:8px;color:var(--muted)}
+.ei-add{width:22px;height:22px;border:1px dashed var(--border);border-radius:4px;display:grid;place-items:center;flex:none}
+.env-item.add strong{font-weight:400;color:var(--muted);font-size:13px}
+
+.a-ehead{padding:16px 28px 6px;flex:none}
+.eh-row{display:flex;align-items:center;gap:8px;min-width:0}
+.eh-name{display:flex;align-items:center;gap:3px;height:34px;padding:0 6px 0 4px;margin-left:-5px;border:1px solid transparent;border-radius:4px;max-width:330px}
+.eh-name:hover{border-color:var(--line);background:var(--panel)}
+.eh-name input{width:160px;height:30px;padding:0 2px;font-size:20px;font-weight:600;line-height:30px;background:transparent;border:0;outline:none;color:var(--text)}
+.eh-name .eh-edit{color:var(--muted)}
+.eh-desc{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+.a-bhead{display:flex;align-items:center;gap:8px;padding:14px 28px 8px;flex:none}
+.grp{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--soft);line-height:16px}
+.a-body>.grp:first-child,.a-ehead+.grp{margin-top:6px}
+.grp small{font-weight:400;font-size:11px;color:var(--muted)}
+.grp::after{content:"";flex:1;height:1px;background:var(--line);margin-left:4px}
+.a-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.ef{min-width:0;display:flex;flex-direction:column}
+.ef.span2{grid-column:1/-1}
+.ef-l{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;color:var(--soft);line-height:16px}
+.ef-l .opt{margin-left:3px;font-size:11px;color:var(--muted)}
+.ef-ctl{display:flex;gap:4px;min-width:0}
+.ef-ctl .inp{flex:1;min-width:0}
+.fbtn{flex:none;width:30px;height:32px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);border-radius:4px;color:var(--soft);padding:0}
+.fbtn:hover{background:var(--selection);color:var(--text)}
+.ef-s{display:flex;align-items:flex-start;gap:4px;margin-top:4px;font-size:11px;line-height:1.35;color:var(--comment)}
+.ef-s .ic{flex:none;margin-top:1px}
+
+.ov{display:flex;align-items:center;gap:16px;padding:2px 0 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--soft);flex-wrap:wrap}
+.ov .si{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ov .snap{color:var(--muted);font-family:var(--mono);font-size:11px}
+.ov .btn{margin-left:auto}
+.si{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--soft);white-space:nowrap}
+.si.ok .ic{color:var(--comment)}
+.si.muted{color:var(--muted)}
+.inline-details{display:flex;align-items:center;gap:6px;margin-top:12px;padding:2px 0;border:0;background:transparent;font-size:12px;color:var(--muted)}
+.inline-details:hover{color:var(--soft)}
+.a-task{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.t-head{display:flex;align-items:center;gap:8px;min-width:0}
+.t-head h2{margin:0;font-size:15px;font-weight:600;color:var(--text)}
+.t-meta{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-metrics{display:flex;gap:22px;margin-top:9px;font-family:var(--mono);font-size:12px;color:var(--teal);flex-wrap:wrap}
+.t-metrics small{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-size:11px;color:var(--muted);margin-right:7px}
+.t-line{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px;color:var(--muted);min-width:0}
+.t-line code{flex:1;min-width:0;font-family:var(--mono);font-size:11px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ============================================================
+   5. Direction B — Banded panels + tabs
+   ============================================================ */
+.b-wrap{height:100%;display:flex;flex-direction:column;min-height:0}
+.b-scroll{flex:1;min-height:0}
+.b-inner{padding:18px 26px 22px}
+.b-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.b-head h1{font-size:21px;font-weight:600;line-height:1.25;margin:0 0 3px;color:var(--text)}
+.b-head p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.b-head-a{display:flex;align-items:center;gap:8px;flex:none;padding-top:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px 16px;min-width:0}
+.panel+.panel{margin-top:12px}
+.p-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:20px;min-width:0}
+.p-head h2{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;margin:0;color:var(--text);line-height:20px;flex:none}
+.p-head h2::before{content:"";width:6px;height:6px;border-radius:1px;background:var(--accent);flex:none}
+.p-hint{font-size:11px;color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-head .ml{margin-left:auto}
+.b-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.b-grid2 .panel+.panel{margin-top:0}
+.b-grid2 .theme-grid{gap:10px}
+.b-grid2 .tmini{height:96px}
+.b-rows{display:flex;flex-direction:column}
+.b-rows .pref-row{min-height:38px;padding:4px 0}
+.b-rows .pref-row:first-child{padding-top:0}
+.b-rows .pref-row:last-child{padding-bottom:0;border-bottom:0}
+.stor-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:20px;align-items:start}
+.stor-switch{display:flex;align-items:flex-start;gap:9px}
+.stor-switch .sw{margin-top:1px}
+.usage{display:flex;align-items:center;gap:10px;margin:9px 0 0 41px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.usage .mono{font-size:11px;color:var(--soft)}
+.stor-actions{display:flex;align-items:center;gap:4px;margin:9px 0 0 37px}
+.stor-paths{display:flex;flex-direction:column;gap:9px;min-width:0}
+.bf{display:flex;flex-direction:column;min-width:0}
+.bl{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;color:var(--soft);line-height:16px}
+.bl label{font-size:12px;color:var(--soft)}
+.bf>.inp,.bf>.selectw,.bf>.igroup{width:100%}
+.bf .opt{margin-left:3px;font-size:11px;color:var(--muted)}
+
+.ptabs{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px;flex:none;min-width:0}
+.ptabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;background:transparent;border-radius:0;color:var(--soft);font-size:13px;position:relative;flex:none}
+.ptabs button:hover{color:var(--text);background:var(--hover)}
+.ptabs button.on{color:var(--text)}
+.ptabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent)}
+.ptabs .padd{width:34px;justify-content:center;color:var(--muted);padding:0}
+.ptabs .grow{flex:1}
+.ptabs .ptabs-note{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);padding-right:2px;white-space:nowrap}
+.ptabs .btn{flex:none}
+.b-cols{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:12px;align-items:start}
+.b-main{min-width:0}
+.b-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.namefield{display:flex;align-items:center;gap:8px;flex:none}
+.namefield label{font-size:12px;color:var(--muted)}
+.namefield .inp{width:170px}
+.probe-panel .p-head{margin-bottom:4px}
+.prow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);min-width:0}
+.prow>.ic{margin-top:2px;color:var(--comment)}
+.prow>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.prow b{font-weight:500;font-size:11px;color:var(--muted);line-height:1.5}
+.prow span{font-size:12px;color:var(--soft);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.snap{margin-top:8px;font:11px var(--mono);color:var(--muted)}
+.probe-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.b-foot,.c-foot{flex:none;display:flex;align-items:center;gap:8px;padding:10px 26px;border-top:1px solid var(--line);background:var(--canvas)}
+
+.statuspanel{display:flex;align-items:center;gap:8px;padding:8px 14px;margin-bottom:12px;flex-wrap:nowrap}
+.status-items{display:flex;align-items:center;gap:18px;flex:1;min-width:0;flex-wrap:wrap}
+.statuspanel .si .ic{color:var(--soft)}
+.statuspanel .si.ok .ic{color:var(--comment)}
+.statuspanel .si.muted{font-family:var(--mono);font-size:11px}
+.b-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.form-foot{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.form-foot .msg{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.form-foot .msg .ic{color:var(--comment)}
+.metrics{display:flex;gap:22px;font-family:var(--mono);font-size:13px;color:var(--teal);flex-wrap:wrap}
+.metrics small{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-size:11px;color:var(--muted);margin-right:7px}
+.taskrows{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:9px;font-size:12px}
+.trow{display:flex;gap:8px;min-width:0}
+.trow b{flex:none;width:36px;font-weight:400;color:var(--muted)}
+.trow span{color:var(--soft);min-width:0;overflow-wrap:anywhere}
+.taskpanel .link{flex:none}
+
+/* ============================================================
+   6. Direction C — Preference rows / ledger
+   ============================================================ */
+.c-wrap{height:100%;display:flex;flex-direction:column;min-height:0}
+.c-scroll{flex:1;min-height:0}
+.c-inner{max-width:860px;margin:0 auto;padding:20px 28px 26px}
+.c-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
+.c-head h1{font-size:21px;font-weight:600;line-height:1.25;margin:0 0 3px;color:var(--text)}
+.c-head p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.c-head-a{display:flex;align-items:center;gap:6px;flex:none;padding-top:2px}
+.linkbtn{background:transparent;border:0;color:var(--muted);font-size:12px;padding:5px 7px;border-radius:3px}
+.linkbtn:hover{color:var(--text);background:var(--hover)}
+.c-cap{margin:20px 0 0;padding-bottom:7px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.09em;color:var(--muted)}
+.c-rows{display:flex;flex-direction:column}
+.c-row{display:flex;align-items:center;gap:20px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--line)}
+.c-label{width:250px;flex:none;display:flex;flex-direction:column;gap:1px;min-width:0}
+.c-label strong{font-weight:400;font-size:13px;color:var(--text);line-height:1.4;display:flex;align-items:center;gap:6px}
+.c-label strong .opt{font-weight:400;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;line-height:16px}
+.c-label span{font-size:11px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.c-label code{font-family:var(--mono);font-size:11px;background:var(--field);border:1px solid var(--line);border-radius:3px;padding:0 3px}
+.c-ctl{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex:0 0 auto}
+.c-colctl{flex:1;flex-direction:column;align-items:stretch;gap:4px;max-width:460px}
+.c-colctl .igroup,.c-colctl .selectw{width:100%}
+.c-status{display:flex;align-items:flex-start;gap:4px;font-size:11px;line-height:1.4;color:var(--comment)}
+.c-status .ic{flex:none;margin-top:1px}
+.c-toolbar{display:flex;align-items:center;gap:10px;margin:8px 0 2px;min-height:32px;flex-wrap:wrap}
+.c-toolbar .selectw{width:196px}
+.c-ctl .selectw{width:240px}
+.c-toolbar-note{font-size:11px;color:var(--muted)}
+.c-field{width:356px;max-width:100%}
+.c-actions{display:flex;align-items:center;gap:8px;padding:12px 0 2px;flex-wrap:wrap}
+.c-ok{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.c-ok .ic{color:var(--comment)}
+.c-note-inline{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.c-task{padding:10px 0 10px;border-bottom:1px solid var(--line)}
+.c-task-l{display:flex;align-items:center;gap:8px}
+.c-task-meta{font-size:12px;color:var(--soft)}
+.c-task-m{display:flex;align-items:baseline;gap:20px;margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--teal);flex-wrap:wrap}
+.c-task-m small{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-size:11px;color:var(--muted);margin-right:7px}
+.c-task-ok{color:var(--soft)}
+.c-foot-in{width:100%;max-width:860px;margin:0 auto;display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+
+<header class="review">
+  <div class="r-title">
+    <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h7a2 2 0 1 1-2 2"/></svg>
+    <span>Sylph · 设置 / 环境 / 构建配置 重构草案</span>
+  </div>
+  <div class="r-sp"></div>
+  <span class="rlab">方向</span>
+  <div class="segctl" data-k="dir">
+    <button data-v="a">A · 双栏索引</button>
+    <button data-v="b">B · 分组面板</button>
+    <button data-v="c">C · 偏好行</button>
+  </div>
+  <span class="rlab">页面</span>
+  <div class="segctl" data-k="page">
+    <button data-v="settings">工作台设置</button>
+    <button data-v="environment">Zephyr 环境</button>
+    <button data-v="build">构建配置</button>
+  </div>
+  <span class="rlab">主题</span>
+  <div class="segctl" data-k="theme">
+    <button data-v="dark">深色</button>
+    <button data-v="light">浅色</button>
+  </div>
+  <span class="r-meta">1280 × 860 · 与桌面窗口同尺寸</span>
+</header>
+
+<div class="stage">
+  <div class="holder" id="holder"><div class="app" id="app"></div></div>
+</div>
+
+<script>
+/* ---------- Icons (stroke 1.65, Lucide-like) ---------- */
+const I = {
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  'circle-check':'<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/>',
+  'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+  'chevron-right':'<path d="m9 6 6 6-6 6"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  'folder-open':'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1H5.5A2.5 2.5 0 0 0 3 12.5z"/><path d="M3 12.5A2.5 2.5 0 0 1 5.5 10H20l-1.8 7.2a2 2 0 0 1-2 1.8H5a2 2 0 0 1-2-2z"/>',
+  'folder-closed':'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 14h6"/>',
+  'folder-search':'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v3"/><path d="M3 12.5V17a2 2 0 0 0 2 2h8"/><circle cx="16.5" cy="16.5" r="3"/><path d="m18.8 18.8 2.2 2.2"/>',
+  'file-search':'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M14 3v5h5V8z"/><circle cx="15.5" cy="15" r="2.5"/><path d="m17.5 17 2.5 2.5"/>',
+  'file-c':'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M10.5 11.5a2.6 2.6 0 1 0 0 4.6"/>',
+  'file-text':'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1.5 1.5 0 0 1 1.5-1.5H15"/>',
+  save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 17h8v4H8z"/>',
+  refresh:'<path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+  hammer:'<path d="M14 5l5 5-2 2-1.5-1.5L9 17l-3 1 1-3 6.5-6.5L12 7z"/>',
+  zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  wind:'<path d="M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h7a2 2 0 1 1-2 2"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>',
+  database:'<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/>',
+  scroll:'<path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/>',
+  pencil:'<path d="M4 20h4l10.5-10.5a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16z"/>',
+  shield:'<path d="M12 3 5 6v5.5c0 4.3 3 7.4 7 9.5 4-2.1 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  board:'<rect x="5" y="5" width="14" height="14" rx="1.5"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  cpu:'<rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  home:'<path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/>',
+  'panel-left':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16"/>',
+  'panel-bottom':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 15h18"/>',
+  'panel-right':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/>',
+  square:'<rect x="5" y="5" width="14" height="14"/>',
+  files:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  package:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
+  log:'<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  box:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
+  wrench:'<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/>'
+};
+const ic = (n, s=16, cls='') => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
+const logoSvg = `<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7a2 2 0 1 1-2 2"/></svg>`;
+
+/* ---------- Shared snippet helpers ---------- */
+const sel = (value, options) => `<span class="selectw"><select>${options.map(o => `<option${o === value ? ' selected' : ''}>${o}</option>`).join('')}</select>${ic('chevron-down',14)}</span>`;
+
+const themeTile = (t, name, desc, on) => `
+<button class="ttile ${on ? 'on' : ''}" data-t="${t}">
+  <span class="tmini">
+    <span class="tm-top"><i class="tm-mark"></i><i class="tm-pill"></i><i class="tm-pill s"></i></span>
+    <span class="tm-body">
+      <span class="tm-side"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="tm-code">
+        <span class="tm-line hi"><i style="width:15%;background:var(--tm-c4)"></i><i style="width:27%;background:var(--tm-c1)"></i><i style="width:12%;background:var(--tm-c3)"></i></span>
+        <span class="tm-line"><i style="width:9%;background:var(--tm-c5)"></i><i style="width:33%;background:var(--tm-c2)"></i></span>
+        <span class="tm-line"><i style="width:21%;background:var(--tm-c4)"></i><i style="width:15%;background:var(--tm-c1)"></i><i style="width:17%;background:var(--tm-c3)"></i></span>
+        <span class="tm-line"><i style="width:8%;background:var(--tm-c5)"></i><i style="width:25%;background:var(--tm-c1)"></i></span>
+        <span class="tm-line"><i style="width:29%;background:var(--tm-c2)"></i><i style="width:9%;background:var(--tm-c5)"></i></span>
+      </span>
+    </span>
+  </span>
+  <span class="tlabel"><span class="tradio"></span><span class="tname">${name}</span><span class="tdesc">${desc}</span></span>
+</button>`;
+
+const prefSwitch = (title, desc, on) => `
+<div class="pref-row">
+  <div class="pl"><strong>${title}</strong><span>${desc}</span></div>
+  <button class="sw" role="switch" aria-checked="${on}" aria-label="${title}"></button>
+</div>`;
+
+/* ---------- Shell ---------- */
+const pageTabs = {
+  settings: ['工作台设置', 'gear'],
+  environment: ['Zephyr 环境', 'box'],
+  build: ['构建配置', 'wrench']
+};
+const sideItem = (page, id, icon, name) => `<div class="srow saction ${page === id ? 'on' : ''}">${ic(icon,15)}<span>${name}</span></div>`;
+
+function shell(page) {
+  const [tabName, tabIcon] = pageTabs[page];
+  return `
+  <header class="tb">
+    <div class="tb-l">
+      <div class="brand"><span class="logo">${logoSvg}</span><strong>Sylph</strong></div>
+      <div class="tb-sep"></div>
+      <div class="proj">${ic('folder-closed',16,'acc')}<span>hello_sylph</span>${ic('chevron-down',13,'dim')}</div>
+    </div>
+    <div class="tb-m">
+      <div class="tb-chip">${ic('board',16)}<span class="mono">nucleo_g474re</span>${ic('chevron-down',13,'dim')}</div>
+      <div class="tb-chip">${ic('cpu',16,'acc')}<span>ECU A</span>${ic('chevron-down',13,'dim')}</div>
+      <button class="btn primary tb-act">${ic('hammer',15)}<b>构建</b></button>
+      <button class="btn outline tb-act">${ic('zap',15)}<b>烧录</b></button>
+    </div>
+    <div class="tb-r">
+      <div class="tb-tools">
+        <button class="tbt on" title="切换侧边栏">${ic('panel-left',16)}</button>
+        <button class="tbt on" title="切换输出面板">${ic('panel-bottom',16)}</button>
+        <button class="tbt" title="开发辅助工具">${ic('panel-right',16)}</button>
+      </div>
+      <div class="tb-win">
+        <button title="最小化">${ic('minus',14)}</button>
+        <button title="最大化">${ic('square',13)}</button>
+        <button class="x" title="关闭">${ic('x',16)}</button>
+      </div>
+    </div>
+  </header>
+  <div class="appbody">
+    <nav class="rail">
+      <button class="rbtn on" title="资源管理器">${ic('files',20)}</button>
+      <button class="rbtn" title="搜索">${ic('search',20)}</button>
+      <button class="rbtn" title="Zephyr 工作台">${ic('wind',20)}</button>
+      <div class="grow"></div>
+      <button class="rbtn ${page === 'settings' ? 'on' : ''}" title="工作台设置">${ic('gear',20)}</button>
+    </nav>
+    <aside class="side">
+      <div class="side-h"><span>Zephyr 工作台</span><div class="side-tools"><button title="关闭工程">${ic('folder-closed',15)}</button><button title="打开工程">${ic('folder-open',15)}</button></div></div>
+      <details open>
+        <summary>应用程序</summary>
+        <div class="srow"><span class="farrow">${ic('chevron-down',12)}</span>${ic('folder-open',15,'amber')}<span>hello_sylph</span><small>示例</small></div>
+        <div class="srow nested"><span class="farrow">${ic('chevron-down',12)}</span>${ic('folder',15,'amber')}<span>src</span></div>
+        <div class="srow file">${ic('file-c',15)}<span>main.c</span></div>
+        <div class="srow file">${ic('file-text',15)}<span>CMakeLists.txt</span></div>
+        <div class="srow file">${ic('file-text',15)}<span>prj.conf</span></div>
+      </details>
+      <details open>
+        <summary>工程配置</summary>
+        ${sideItem(page, 'environment', 'box', 'Zephyr 环境')}
+        ${sideItem(page, 'build', 'wrench', '构建配置')}
+      </details>
+      <div class="spacer"></div>
+      <details class="env-mini" open>
+        <summary>当前环境</summary>
+        <div class="srow"><span class="led" style="background:var(--comment)"></span>${ic('folder',15)}<span>West</span><small>hello_sylph</small></div>
+        <div class="srow">${ic('package',15)}<span>默认环境</span><small>0.17.0</small></div>
+      </details>
+    </aside>
+    <section class="main">
+      <div class="tabbar">
+        <div class="tab">${ic('home',15)}<span>欢迎</span></div>
+        <div class="tab">${ic('file-c',15)}<span>main.c</span></div>
+        <div class="tab active">${ic(tabIcon,15)}<span>${tabName}</span><button class="tx" title="关闭">${ic('x',13)}</button></div>
+        <div class="tabfill"></div>
+        <div class="tabtools"><button class="tbt" title="面板">${ic('panel-right',16)}</button></div>
+      </div>
+      <div class="page">${PAGES[page][state.dir]()}</div>
+      <div class="out">
+        <div class="out-h">
+          <div class="out-tabs"><span class="on">工作台</span><span>构建日志</span></div>
+          <div class="out-tools"><button title="刷新">${ic('refresh',13)}</button><button title="清空">${ic('trash',13)}</button><button title="面板">${ic('panel-right',14)}</button><button title="关闭">${ic('x',13)}</button></div>
+        </div>
+        <div class="out-body">
+          <div><span class="t">14:32:05</span><span>工作台已启动</span></div>
+          <div><span class="t">14:32:07</span><span>已打开工程 <b>hello_sylph</b> · 已信任</span></div>
+          <div><span class="t">14:32:09</span><span>构建配置 <b>ECU A</b> 已应用</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="statusbar">
+    <div class="sb-l"><span class="dot"></span><span>默认环境 · west 就绪</span></div>
+    <div class="sb-r"><span>UTF-8</span><span>LF</span><span>C</span><span>Sylph 0.3.0</span></div>
+  </footer>`;
+}
+
+/* ============================================================
+   A · Settings
+   ============================================================ */
+function settingsA() {
+  return `
+  <div class="a-wrap">
+    <aside class="a-rail">
+      <div class="a-rail-h"><div class="cap">工作台</div><h1>设置</h1></div>
+      <nav class="a-nav">
+        <button class="on">${ic('sun',15)}<span>外观</span></button>
+        <button>${ic('code',15)}<span>代码编辑器</span></button>
+        <button>${ic('database',15)}<span>索引与缓存</span></button>
+        <button>${ic('scroll',15)}<span>任务日志</span></button>
+      </nav>
+      <div class="a-rail-f">
+        <button class="btn ghost sm">恢复默认外观</button>
+        <button class="btn primary">完成</button>
+      </div>
+    </aside>
+    <div class="a-pane">
+      <div class="a-body scroll">
+        <section>
+          <div class="a-sect-h"><h2>外观</h2><p>选择界面配色，切换立即生效并保存在本机。</p></div>
+          <div class="theme-grid">
+            ${themeTile('dark','Sylph 深色','冷调深青', true)}
+            ${themeTile('light','Sylph 浅色','明亮纸白', false)}
+          </div>
+        </section>
+        <section>
+          <div class="a-sect-h"><h2>代码编辑器</h2><p>调整编辑区字号与辅助显示。</p></div>
+          <div class="pref-rows">
+            <div class="pref-row">
+              <div class="pl"><strong>字号</strong><span>编辑器正文大小，11–22 px</span></div>
+              <div class="stepper"><button aria-label="减小字号">${ic('minus',13)}</button><span class="val">15</span><button aria-label="增大字号">${ic('plus',13)}</button><span class="unit">px</span></div>
+            </div>
+            ${prefSwitch('显示行号','在代码左侧显示行号栏',true)}
+            ${prefSwitch('高亮当前行','强调光标所在行',true)}
+            ${prefSwitch('自动换行','长行在视口内折行显示',false)}
+          </div>
+        </section>
+        <section>
+          <div class="a-sect-h"><h2>索引与缓存</h2><p>后台索引服务与缓存位置。</p></div>
+          <div class="pref-rows">
+            ${prefSwitch('全量后台索引','索引当前构建配置中的源文件和头文件，支持跨文件跳转和查找引用；关闭后保留已打开文件的补全。',true)}
+            <div class="pref-row">
+              <div class="pl"><strong>缓存目录</strong><span>当前 C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\cache</span></div>
+              <div class="row-ctl">
+                <span class="igroup path-sm"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\cache"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span>
+                <button class="btn outline sm">${ic('trash',13)}清理</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section>
+          <div class="a-sect-h"><h2>任务日志</h2><p>构建与烧录日志的保存目录。</p></div>
+          <div class="pref-rows">
+            <div class="pref-row">
+              <div class="pl"><strong>日志保存目录</strong><span>已有日志保留在原处，新任务使用新目录。</span></div>
+              <div class="row-ctl">
+                <span class="igroup path-sm"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\logs"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   A · Environment
+   ============================================================ */
+const envFieldA = (label, val, hint, o = {}) => `
+<div class="ef">
+  <div class="ef-l"><label>${label}</label>${o.opt ? '<span class="opt">可选</span>' : ''}</div>
+  <div class="ef-ctl">
+    <input class="inp mono" value="${val}" placeholder="${hint}" title="${val || hint}">
+    <button class="fbtn" title="选择目录">${ic('folder-open',15)}</button>
+    ${o.file ? `<button class="fbtn" title="选择文件">${ic('file-search',15)}</button>` : ''}
+  </div>
+  ${o.st ? `<div class="ef-s">${ic('circle-check',12)}<span>${o.st}</span></div>` : ''}
+</div>`;
+
+function environmentA() {
+  const f = envFieldA;
+  return `
+  <div class="a-wrap">
+    <aside class="a-rail">
+      <div class="a-rail-h between">
+        <div><div class="cap">Zephyr</div><h1>环境</h1></div>
+        <button class="btn icon ghost" title="新建环境">${ic('plus',16)}</button>
+      </div>
+      <div class="env-list">
+        <button class="env-item on"><span class="dot ok"></span><span class="ei-t"><strong>默认环境</strong><small>当前 · 12 项已配置</small></span></button>
+        <button class="env-item"><span class="dot warn"></span><span class="ei-t"><strong>板卡调试</strong><small>未应用 · 8 项已配置</small></span></button>
+      </div>
+      <div class="a-rail-note">${ic('shield',14)}<span>共 2 个环境。路径只保存在本机，不写入系统 PATH。</span></div>
+    </aside>
+    <div class="a-pane">
+      <div class="a-body scroll">
+        <div class="a-ehead" style="padding:0 0 4px">
+          <div class="eh-row">
+            <span class="eh-name"><input value="默认环境" aria-label="环境名称">${ic('pencil',13,'eh-edit')}</span>
+            <span class="tag accent">当前环境</span>
+            <span class="tag ok">${ic('circle-check',12)}已校验 14:32</span>
+          </div>
+          <p class="eh-desc">手选已有目录或文件，可单独配置源码。未填写的工具保持未配置，不会下载或改用系统 PATH。</p>
+        </div>
+        <div class="grp">源码与 SDK<small>Zephyr 工程与工具链根目录</small></div>
+        <div class="a-fields">
+          ${f('West 工作区','D:\\zephyrproject','含 .west/config 的根目录',{st:'已找到 .west/config'})}
+          ${f('Zephyr 源码','D:\\zephyrproject\\zephyr','含 VERSION 与 include/zephyr 的目录',{st:'Zephyr 3.7.0 · 只读引用'})}
+          ${f('Zephyr SDK','C:\\zephyr-sdk-0.17.0','SDK 版本目录或其父目录',{})}
+          ${f('Python 虚拟环境','D:\\zephyrproject\\.venv','虚拟环境根目录或 Scripts',{})}
+        </div>
+        <div class="grp">构建工具<small>west、CMake、Ninja 与 Python</small></div>
+        <div class="a-fields">
+          ${f('Python','D:\\zephyrproject\\.venv\\Scripts\\python.exe','安装目录或 python.exe',{file:1})}
+          ${f('west','','安装目录或 west.exe',{file:1})}
+          ${f('CMake','C:\\Program Files\\CMake\\bin\\cmake.exe','安装目录或 cmake.exe',{file:1})}
+          ${f('Ninja','','目录或 ninja.exe',{file:1})}
+        </div>
+        <div class="grp">烧录与调试<small>烧录工具、语言服务与调试器</small></div>
+        <div class="a-fields">
+          ${f('STM32CubeProgrammer','C:\\Program Files\\STMicroelectronics\\STM32Cube\\STM32CubeProgrammer\\bin','安装目录或 STM32_Programmer_CLI.exe',{file:1,opt:1})}
+          ${f('clangd','','安装目录或 clangd.exe，留空关闭 C/C++ 语言服务',{file:1,opt:1})}
+          ${f('GDB','','交叉工具链目录或 arm-zephyr-eabi-gdb.exe',{file:1,opt:1})}
+        </div>
+      </div>
+      <footer class="a-foot">
+        <span class="foot-status">${ic('info',14)}<span>已保存并应用 · 3 项留空保持未配置</span></span>
+        <button class="btn outline">校验路径</button>
+        <button class="btn primary">保存并应用</button>
+      </footer>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   A · Build
+   ============================================================ */
+const fieldA = (label, val, hint, o = {}) => `
+<div class="ef ${o.span ? 'span2' : ''}">
+  <div class="ef-l"><label>${label}</label>${o.opt ? '<span class="opt">可选</span>' : ''}</div>
+  <input class="inp ${o.mono ? 'mono' : ''}" value="${val}" placeholder="${hint}" title="${val || hint}">
+</div>`;
+const selectA = (label, val, opts) => `
+<div class="ef"><div class="ef-l"><label>${label}</label></div>${sel(val, opts)}</div>`;
+const boardA = (label, val) => `
+<div class="ef"><div class="ef-l"><label>${label}</label></div>
+  <div class="ef-ctl"><input class="inp mono" value="${val}" placeholder="例如 nucleo_g474re"><button class="fbtn" title="搜索板卡">${ic('folder-search',15)}</button></div>
+</div>`;
+
+function buildA() {
+  return `
+  <div class="a-wrap">
+    <aside class="a-rail">
+      <div class="a-rail-h"><div class="cap">hello_sylph</div><h1>构建配置</h1></div>
+      <div class="env-list">
+        <button class="env-item on"><span class="dot ok"></span><span class="ei-t"><strong>ECU A</strong><small>nucleo_g474re · 默认环境</small></span></button>
+        <button class="env-item"><span class="dot idle"></span><span class="ei-t"><strong>ECU B</strong><small>nucleo_f429zi · 默认环境</small></span></button>
+        <button class="env-item add"><span class="ei-add">${ic('plus',13)}</span><strong>新建配置</strong></button>
+      </div>
+      <div class="a-rail-f row">
+        <button class="btn ghost sm">${ic('copy',14)}复制</button>
+        <button class="btn ghost sm">${ic('trash',14)}删除</button>
+      </div>
+    </aside>
+    <div class="a-pane">
+      <div class="a-bhead">
+        <span class="eh-name"><input value="ECU A" aria-label="配置名称">${ic('pencil',13,'eh-edit')}</span>
+        <span class="tag accent">当前配置</span>
+        <span class="tag ok">${ic('circle-check',12)}上次任务成功</span>
+      </div>
+      <div class="a-body scroll" style="padding-top:4px">
+        <div class="ov">
+          <span class="si ok">${ic('circle-check',14)}环境可构建</span>
+          <span class="si ok">${ic('circle-check',14)}烧录就绪</span>
+          <span class="si">${ic('board',14)}128 个板目标</span>
+          <span class="snap">快照 #3821 · 14:32:06</span>
+          <button class="btn ghost sm">${ic('refresh',13)}重新探测</button>
+        </div>
+        <div class="grp">构建目标<small>保存后顶部「构建」与「烧录」使用这份配置</small></div>
+        <div class="a-fields">
+          ${selectA('Zephyr 环境','默认环境',['默认环境','板卡调试'])}
+          ${boardA('完整板目标','nucleo_g474re')}
+          ${fieldA('应用目录','firmware/ecu_a','相对工程根，例如 firmware/ecu_a',{mono:1})}
+          ${fieldA('构建目录','build/sylph__ecu_a','相对工程根，例如 build/sylph_ecu_a',{mono:1})}
+          ${fieldA('烧录 runner','','留空则按构建产物 runners.yaml',{mono:1,opt:1,span:1})}
+        </div>
+        <button class="inline-details">${ic('chevron-right',13)}工程与探测详情 · 已信任 · 6 个工具已定位</button>
+        <section class="a-task">
+          <div class="t-head"><h2>最新任务</h2><span class="tag ok">成功</span><span class="t-meta">#128 · 构建 · 退出码 0 · 14:31:52</span></div>
+          <div class="t-metrics"><span><small>Flash</small>214.5 KiB</span><span><small>RAM</small>42.1 KiB</span><span><small>产物</small>ELF 与 HEX 已核对</span></div>
+          <div class="t-line"><span>命令</span><code>west build -b nucleo_g474re -d build/sylph__ecu_a firmware/ecu_a</code><button class="link">${ic('log',13)}查看落盘日志</button></div>
+        </section>
+      </div>
+      <footer class="a-foot">
+        <span class="foot-status">${ic('circle-check',13)}<span>配置与磁盘一致</span></span>
+        <button class="btn outline sm">校验目录与缓存</button>
+        <button class="btn outline sm">Pristine</button>
+        <button class="btn outline sm">Clean</button>
+        <button class="btn primary">保存配置</button>
+      </footer>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   B · Settings
+   ============================================================ */
+function settingsB() {
+  return `
+  <div class="b-wrap"><div class="b-scroll scroll"><div class="b-inner">
+    <header class="b-head">
+      <div><h1>工作台设置</h1><p>外观与编辑器设置即时生效，自动保存在本机。</p></div>
+      <div class="b-head-a"><button class="btn ghost sm">恢复默认</button><button class="btn primary">完成</button></div>
+    </header>
+    <div class="b-grid2">
+      <section class="panel">
+        <div class="p-head"><h2>外观</h2><span class="p-hint ml">配色方案</span></div>
+        <div class="theme-grid">
+          ${themeTile('dark','Sylph 深色','冷调深青', true)}
+          ${themeTile('light','Sylph 浅色','明亮纸白', false)}
+        </div>
+      </section>
+      <section class="panel">
+        <div class="p-head"><h2>代码编辑器</h2></div>
+        <div class="b-rows">
+          <div class="pref-row">
+            <div class="pl"><strong>字号</strong><span>编辑器正文大小，11–22 px</span></div>
+            <div class="stepper"><button aria-label="减小字号">${ic('minus',13)}</button><span class="val">15</span><button aria-label="增大字号">${ic('plus',13)}</button><span class="unit">px</span></div>
+          </div>
+          ${prefSwitch('显示行号','在代码左侧显示行号栏',true)}
+          ${prefSwitch('高亮当前行','强调光标所在行',true)}
+          ${prefSwitch('自动换行','长行在视口内折行显示',false)}
+        </div>
+      </section>
+    </div>
+    <section class="panel">
+      <div class="p-head"><h2>存储与索引</h2><span class="p-hint">位于本机用户目录，可另选位置</span></div>
+      <div class="stor-grid">
+        <div class="stor-index">
+          <div class="stor-switch">
+            <button class="sw" role="switch" aria-checked="true" aria-label="全量后台索引"></button>
+            <div class="pl"><strong>Sylph Sense 全量后台索引</strong><span>索引当前构建配置中的源文件和头文件，支持跨文件跳转和查找引用；关闭后保留已打开文件的补全。</span></div>
+          </div>
+          <div class="usage"><span>占用</span><span class="mono">Sylph Sense 128.4 MiB</span><span class="mono">WebView2 64.2 MiB</span></div>
+          <div class="stor-actions"><button class="btn outline sm">${ic('trash',13)}清理缓存</button><button class="btn ghost sm">${ic('refresh',13)}刷新占用</button></div>
+        </div>
+        <div class="stor-paths">
+          <div class="bf">
+            <div class="bl"><label>缓存目录</label><button class="link" style="margin-left:auto">保存</button></div>
+            <span class="igroup"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\cache"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span>
+          </div>
+          <div class="bf">
+            <div class="bl"><label>日志保存目录</label><button class="link" style="margin-left:auto">保存</button></div>
+            <span class="igroup"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\logs"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div></div></div>`;
+}
+
+/* ============================================================
+   B · Environment
+   ============================================================ */
+const envFieldB = (label, val, hint, o = {}) => `
+<div class="ef">
+  <div class="ef-l"><label>${label}</label>${o.opt ? '<span class="opt">可选</span>' : ''}</div>
+  <span class="igroup">
+    <input class="mono" value="${val}" placeholder="${hint}" title="${val || hint}">
+    <button class="ibtn" title="选择目录">${ic('folder-open',14)}</button>
+    ${o.file ? `<button class="ibtn" title="选择文件">${ic('file-search',14)}</button>` : ''}
+  </span>
+  ${o.st ? `<div class="ef-s">${ic('circle-check',12)}<span>${o.st}</span></div>` : ''}
+</div>`;
+
+function environmentB() {
+  const f = envFieldB;
+  return `
+  <div class="b-wrap">
+    <div class="b-scroll scroll"><div class="b-inner">
+      <header class="b-head">
+        <div><h1>Zephyr 环境</h1><p>手选已有目录或文件，可单独配置源码。未填写的工具保持未配置，不会下载或改用系统 PATH。</p></div>
+        <div class="b-head-a"><div class="namefield"><label for="env-name-b">名称</label><input id="env-name-b" class="inp" value="默认环境"></div></div>
+      </header>
+      <div class="ptabs">
+        <button class="on">默认环境<span class="tag accent mini">当前</span></button>
+        <button>板卡调试</button>
+        <button class="padd" title="新建环境">${ic('plus',15)}</button>
+        <div class="grow"></div>
+        <span class="ptabs-note">${ic('shield',13)}路径只保存在本机，不写入 PATH</span>
+      </div>
+      <div class="b-cols">
+        <div class="b-main">
+          <section class="panel">
+            <div class="p-head"><h2>源码与 SDK</h2><span class="p-hint">Zephyr 工程与工具链根目录</span></div>
+            <div class="b-fields">
+              ${f('West 工作区','D:\\zephyrproject','含 .west/config 的根目录',{st:'已找到 .west/config'})}
+              ${f('Zephyr 源码','D:\\zephyrproject\\zephyr','含 VERSION 与 include/zephyr 的目录',{st:'Zephyr 3.7.0 · 只读引用'})}
+              ${f('Zephyr SDK','C:\\zephyr-sdk-0.17.0','SDK 版本目录或其父目录',{})}
+              ${f('Python 虚拟环境','D:\\zephyrproject\\.venv','虚拟环境根目录或 Scripts',{})}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="p-head"><h2>构建工具</h2><span class="p-hint">west、CMake、Ninja 与 Python</span></div>
+            <div class="b-fields">
+              ${f('Python','D:\\zephyrproject\\.venv\\Scripts\\python.exe','安装目录或 python.exe',{file:1})}
+              ${f('west','','安装目录或 west.exe',{file:1})}
+              ${f('CMake','C:\\Program Files\\CMake\\bin\\cmake.exe','安装目录或 cmake.exe',{file:1})}
+              ${f('Ninja','','目录或 ninja.exe',{file:1})}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="p-head"><h2>烧录与调试</h2><span class="p-hint">烧录工具、语言服务与调试器</span></div>
+            <div class="b-fields">
+              ${f('STM32CubeProgrammer','C:\\Program Files\\STMicroelectronics\\STM32Cube\\STM32CubeProgrammer\\bin','安装目录或 STM32_Programmer_CLI.exe',{file:1,opt:1})}
+              ${f('clangd','','安装目录或 clangd.exe，留空关闭 C/C++ 语言服务',{file:1,opt:1})}
+              ${f('GDB','','交叉工具链目录或 arm-zephyr-eabi-gdb.exe',{file:1,opt:1})}
+            </div>
+          </section>
+        </div>
+        <aside class="b-aside">
+          <section class="panel probe-panel">
+            <div class="p-head"><h2>探测结果</h2><span class="tag ok ml">已校验</span></div>
+            <div class="prow">${ic('circle-check',13)}<div><b>构建环境</b><span>west 1.2.0 · CMake 3.29 · Ninja 1.12 可用</span></div></div>
+            <div class="prow">${ic('circle-check',13)}<div><b>烧录环境</b><span>STM32CubeProgrammer 2.18 已就绪</span></div></div>
+            <div class="prow">${ic('circle-check',13)}<div><b>工作区</b><span>hello_sylph · .west/config 有效</span></div></div>
+            <div class="prow">${ic('board',13)}<div><b>板卡列表</b><span>128 个可用，可在「构建配置」中搜索选择</span></div></div>
+            <div class="snap">快照 #3821 · 14:32:06</div>
+            <div class="probe-foot"><button class="link">${ic('refresh',13)}重新探测</button><span class="p-hint" style="margin-left:auto">仅校验，不保存</span></div>
+          </section>
+        </aside>
+      </div>
+    </div></div>
+    <footer class="b-foot">
+      <span class="foot-status">${ic('info',14)}<span>已保存并应用 · 3 项留空保持未配置</span></span>
+      <button class="btn outline">校验路径</button>
+      <button class="btn primary">保存并应用</button>
+    </footer>
+  </div>`;
+}
+
+/* ============================================================
+   B · Build
+   ============================================================ */
+function buildB() {
+  return `
+  <div class="b-wrap"><div class="b-scroll scroll"><div class="b-inner">
+    <header class="b-head">
+      <div><h1>构建配置</h1><p>为同一工程保存多套目标板与目录组合，切换后可直接构建或烧录。</p></div>
+      <div class="b-head-a"><button class="btn outline">${ic('plus',14)}新建配置</button></div>
+    </header>
+    <div class="ptabs">
+      <button class="on">ECU A</button>
+      <button>ECU B</button>
+      <button class="padd" title="新建配置">${ic('plus',15)}</button>
+      <div class="grow"></div>
+      <button class="btn ghost sm">${ic('copy',14)}复制</button>
+      <button class="btn ghost sm">${ic('trash',14)}删除</button>
+    </div>
+    <div class="statuspanel panel">
+      <div class="status-items">
+        <span class="si ok">${ic('circle-check',14)}环境可构建</span>
+        <span class="si ok">${ic('circle-check',14)}烧录就绪</span>
+        <span class="si">${ic('board',14)}128 个板目标</span>
+        <span class="si muted">快照 #3821 · 14:32:06</span>
+      </div>
+      <button class="btn ghost sm">${ic('refresh',13)}重新探测</button>
+    </div>
+    <section class="panel formpanel">
+      <div class="p-head"><h2>构建目标</h2><span class="p-hint">保存后顶部「构建」与「烧录」使用这份配置</span></div>
+      <div class="b-form">
+        <div class="bf"><div class="bl"><label>配置名称</label></div><input class="inp" value="ECU A"></div>
+        <div class="bf"><div class="bl"><label>Zephyr 环境</label></div>${sel('默认环境',['默认环境','板卡调试'])}</div>
+        <div class="bf"><div class="bl"><label>完整板目标</label></div><span class="igroup"><input class="mono" value="nucleo_g474re"><button class="ibtn" title="搜索板卡">${ic('folder-search',14)}</button></span></div>
+        <div class="bf"><div class="bl"><label>应用目录</label></div><input class="inp mono" value="firmware/ecu_a"></div>
+        <div class="bf"><div class="bl"><label>构建目录</label></div><input class="inp mono" value="build/sylph__ecu_a"></div>
+        <div class="bf"><div class="bl"><label>烧录 runner</label><span class="opt">可选</span></div><input class="inp mono" value="" placeholder="留空则按构建产物 runners.yaml"></div>
+      </div>
+      <div class="form-foot">
+        <button class="btn primary">${ic('save',14)}保存配置</button>
+        <span class="msg">${ic('circle-check',13)}配置与磁盘一致</span>
+        <div class="grow"></div>
+        <button class="btn outline sm">校验目录与缓存</button>
+        <button class="btn outline sm">Pristine</button>
+        <button class="btn outline sm">Clean</button>
+      </div>
+    </section>
+    <section class="panel taskpanel">
+      <div class="p-head"><h2>最新任务</h2><span class="tag ok">成功</span><span class="p-hint">ECU A · nucleo_g474re · #128</span><button class="link ml">${ic('log',13)}查看落盘日志</button></div>
+      <div class="metrics"><span><small>Flash</small>214.5 KiB</span><span><small>RAM</small>42.1 KiB</span><span><small>产物</small>ELF 与 HEX 已核对</span></div>
+      <div class="taskrows">
+        <div class="trow"><b>命令</b><span class="mono">west build -b nucleo_g474re -d build/sylph__ecu_a firmware/ecu_a</span></div>
+        <div class="trow"><b>工程</b><span>已信任 · 6 个工具已定位 · 产物可烧录</span></div>
+      </div>
+    </section>
+  </div></div></div>`;
+}
+
+/* ============================================================
+   C · Settings
+   ============================================================ */
+function settingsC() {
+  return `
+  <div class="c-wrap"><div class="c-scroll scroll"><div class="c-inner">
+    <header class="c-head">
+      <div><h1>工作台设置</h1><p>即时生效，自动保存在本机。</p></div>
+      <div class="c-head-a"><button class="linkbtn">恢复默认</button><button class="btn primary">完成</button></div>
+    </header>
+    <div class="c-cap">外观</div>
+    <div class="c-rows">
+      <div class="c-row">
+        <div class="c-label"><strong>颜色主题</strong><span>切换工作台与编辑器的配色方案</span></div>
+        <div class="c-ctl"><div class="seg"><button>${ic('sun',14)}浅色</button><button class="on">${ic('moon',14)}深色</button></div></div>
+      </div>
+    </div>
+    <div class="c-cap">代码编辑器</div>
+    <div class="c-rows">
+      <div class="c-row">
+        <div class="c-label"><strong>字号</strong><span>编辑器正文字号，11–22 px</span></div>
+        <div class="c-ctl"><div class="stepper"><button aria-label="减小字号">${ic('minus',13)}</button><span class="val">15</span><button aria-label="增大字号">${ic('plus',13)}</button><span class="unit">px</span></div></div>
+      </div>
+      <div class="c-row"><div class="c-label"><strong>显示行号</strong><span>在代码左侧显示行号栏</span></div><div class="c-ctl"><button class="sw" role="switch" aria-checked="true" aria-label="显示行号"></button></div></div>
+      <div class="c-row"><div class="c-label"><strong>高亮当前行</strong><span>强调光标所在行</span></div><div class="c-ctl"><button class="sw" role="switch" aria-checked="true" aria-label="高亮当前行"></button></div></div>
+      <div class="c-row"><div class="c-label"><strong>自动换行</strong><span>长行在视口内折行显示</span></div><div class="c-ctl"><button class="sw" role="switch" aria-checked="false" aria-label="自动换行"></button></div></div>
+    </div>
+    <div class="c-cap">存储</div>
+    <div class="c-rows">
+      <div class="c-row"><div class="c-label"><strong>Sylph Sense 全量后台索引</strong><span>索引当前构建配置中的源文件和头文件，关闭后保留已打开文件的补全</span></div><div class="c-ctl"><button class="sw" role="switch" aria-checked="true" aria-label="全量后台索引"></button></div></div>
+      <div class="c-row">
+        <div class="c-label"><strong>缓存目录</strong><span>当前 C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\cache</span></div>
+        <div class="c-ctl"><span class="igroup c-field"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\cache"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span><button class="btn outline sm">保存</button></div>
+      </div>
+      <div class="c-row">
+        <div class="c-label"><strong>日志保存目录</strong><span>构建与烧录日志；已有日志保留在原处</span></div>
+        <div class="c-ctl"><span class="igroup c-field"><input class="mono" value="C:\\Users\\HDLMh\\AppData\\Local\\sylph-ide\\logs"><button class="ibtn" title="选择目录">${ic('folder-open',14)}</button></span><button class="btn outline sm">保存</button></div>
+      </div>
+      <div class="c-row">
+        <div class="c-label"><strong>缓存维护</strong><span>清理仅涉及 Sylph 索引和浏览数据</span></div>
+        <div class="c-ctl"><span class="c-note-inline">占用 192.6 MiB</span><button class="btn ghost sm">${ic('refresh',13)}刷新占用</button><button class="btn outline sm">${ic('trash',13)}清理缓存</button></div>
+      </div>
+    </div>
+  </div></div></div>`;
+}
+
+/* ============================================================
+   C · Environment
+   ============================================================ */
+const envRowC = (label, val, hint, o = {}) => `
+<div class="c-row">
+  <div class="c-label"><strong>${label}${o.opt ? '<span class="opt">可选</span>' : ''}</strong><span>${hint}</span></div>
+  <div class="c-ctl c-colctl">
+    <span class="igroup">
+      <input class="mono" value="${val}" placeholder="${hint}" title="${val || hint}">
+      <button class="ibtn" title="选择目录">${ic('folder-open',14)}</button>
+      ${o.file ? `<button class="ibtn" title="选择文件">${ic('file-search',14)}</button>` : ''}
+    </span>
+    ${o.st ? `<div class="c-status">${ic('circle-check',12)}<span>${o.st}</span></div>` : ''}
+  </div>
+</div>`;
+
+function environmentC() {
+  const f = envRowC;
+  return `
+  <div class="c-wrap">
+    <div class="c-scroll scroll"><div class="c-inner">
+      <header class="c-head">
+        <div><h1>Zephyr 环境</h1><p>手选已有目录或文件，不下载工具，也不改写系统 PATH。</p></div>
+        <div class="c-head-a"><button class="btn outline sm">${ic('plus',14)}新建环境</button></div>
+      </header>
+      <div class="c-toolbar">
+        ${sel('默认环境（当前）',['默认环境（当前）','板卡调试'])}
+        <span class="c-toolbar-note">2 个环境 · 路径只保存在本机</span>
+        <div class="grow"></div>
+        <span class="tag ok">${ic('circle-check',12)}已校验 · 14:32</span>
+      </div>
+      <div class="c-rows" style="margin-top:8px">
+        <div class="c-row">
+          <div class="c-label"><strong>环境名称</strong><span>显示在标题栏、构建配置与探测快照中</span></div>
+          <div class="c-ctl"><input class="inp" style="width:240px" value="默认环境"><span class="tag accent">当前环境</span></div>
+        </div>
+      </div>
+      <div class="c-cap">源码与 SDK</div>
+      <div class="c-rows">
+        ${f('West 工作区','D:\\zephyrproject','含 .west/config 的根目录',{st:'已找到 .west/config'})}
+        ${f('Zephyr 源码','D:\\zephyrproject\\zephyr','含 VERSION 与 include/zephyr 的目录',{st:'Zephyr 3.7.0 · 只读引用'})}
+        ${f('Zephyr SDK','C:\\zephyr-sdk-0.17.0','SDK 版本目录或其父目录',{})}
+        ${f('Python 虚拟环境','D:\\zephyrproject\\.venv','虚拟环境根目录或 Scripts',{})}
+      </div>
+      <div class="c-cap">构建工具</div>
+      <div class="c-rows">
+        ${f('Python','D:\\zephyrproject\\.venv\\Scripts\\python.exe','安装目录或 python.exe',{file:1})}
+        ${f('west','','安装目录或 west.exe',{file:1})}
+        ${f('CMake','C:\\Program Files\\CMake\\bin\\cmake.exe','安装目录或 cmake.exe',{file:1})}
+        ${f('Ninja','','目录或 ninja.exe',{file:1})}
+      </div>
+      <div class="c-cap">烧录与调试</div>
+      <div class="c-rows">
+        ${f('STM32CubeProgrammer','C:\\Program Files\\STMicroelectronics\\STM32Cube\\STM32CubeProgrammer\\bin','安装目录或 STM32_Programmer_CLI.exe',{file:1,opt:1})}
+        ${f('clangd','','安装目录或 clangd.exe，留空关闭 C/C++ 语言服务',{file:1,opt:1})}
+        ${f('GDB','','交叉工具链目录或 arm-zephyr-eabi-gdb.exe',{file:1,opt:1})}
+      </div>
+    </div></div>
+    <footer class="c-foot"><div class="c-foot-in">
+      <span class="foot-status">${ic('info',14)}<span>已保存并应用 · 3 项留空保持未配置</span></span>
+      <button class="btn outline">校验路径</button>
+      <button class="btn primary">保存并应用</button>
+    </div></footer>
+  </div>`;
+}
+
+/* ============================================================
+   C · Build
+   ============================================================ */
+function buildC() {
+  return `
+  <div class="c-wrap">
+    <div class="c-scroll scroll"><div class="c-inner">
+      <header class="c-head">
+        <div><h1>构建配置</h1><p>为同一工程保存多套目标板与目录组合。</p></div>
+        <div class="c-head-a">
+          <button class="btn outline sm">${ic('plus',14)}新建</button>
+          <button class="btn ghost sm">${ic('copy',14)}复制</button>
+          <button class="btn ghost sm">${ic('trash',14)}删除</button>
+        </div>
+      </header>
+      <div class="c-toolbar">
+        ${sel('ECU A（当前）',['ECU A（当前）','ECU B'])}
+        <span class="c-toolbar-note">nucleo_g474re · 默认环境</span>
+        <div class="grow"></div>
+        <span class="si ok">${ic('circle-check',14)}环境可构建</span>
+        <span class="si ok">${ic('circle-check',14)}烧录就绪</span>
+        <span class="si">${ic('board',14)}128 个板目标</span>
+        <button class="btn ghost sm">${ic('refresh',13)}重新探测</button>
+      </div>
+      <div class="c-cap">构建目标</div>
+      <div class="c-rows">
+        <div class="c-row">
+          <div class="c-label"><strong>配置名称</strong><span>仅用于区分本工程内的多套配置</span></div>
+          <div class="c-ctl"><input class="inp" style="width:240px" value="ECU A"><span class="tag accent">当前配置</span></div>
+        </div>
+        <div class="c-row">
+          <div class="c-label"><strong>Zephyr 环境</strong><span>引用「Zephyr 环境」中保存的工具链</span></div>
+          <div class="c-ctl">${sel('默认环境',['默认环境','板卡调试'])}</div>
+        </div>
+        <div class="c-row">
+          <div class="c-label"><strong>完整板目标</strong><span>Zephyr 板卡全名，可从已探测列表搜索</span></div>
+          <div class="c-ctl c-colctl"><span class="igroup"><input class="mono" value="nucleo_g474re"><button class="ibtn" title="搜索板卡">${ic('folder-search',14)}</button></span></div>
+        </div>
+        <div class="c-row">
+          <div class="c-label"><strong>应用目录</strong><span>相对工程根目录；应用在根目录时填 <code>.</code></span></div>
+          <div class="c-ctl c-colctl"><span class="igroup"><input class="mono" value="firmware/ecu_a"></span></div>
+        </div>
+        <div class="c-row">
+          <div class="c-label"><strong>构建目录</strong><span>相对工程根目录，建议独立目录避免缓存串用</span></div>
+          <div class="c-ctl c-colctl"><span class="igroup"><input class="mono" value="build/sylph__ecu_a"></span></div>
+        </div>
+        <div class="c-row">
+          <div class="c-label"><strong>烧录 runner<span class="opt">可选</span></strong><span>留空则按构建产物 runners.yaml</span></div>
+          <div class="c-ctl c-colctl"><span class="igroup"><input class="mono" value="" placeholder="例如 pyocd 或 stm32cubeprogrammer"></span></div>
+        </div>
+      </div>
+      <div class="c-actions">
+        <span class="c-ok">${ic('circle-check',13)}配置与磁盘一致</span>
+        <div class="grow"></div>
+        <button class="btn outline sm">校验目录与缓存</button>
+        <button class="btn outline sm">Pristine</button>
+        <button class="btn outline sm">Clean</button>
+        <button class="btn primary sm" style="height:30px">保存配置</button>
+      </div>
+      <div class="c-cap">最新任务</div>
+      <div class="c-task">
+        <div class="c-task-l"><span class="tag ok">成功</span><span class="c-task-meta">#128 · 构建 · 退出码 0 · 14:31:52</span></div>
+        <div class="c-task-m">
+          <span><small>Flash</small>214.5 KiB</span>
+          <span><small>RAM</small>42.1 KiB</span>
+          <span class="c-task-ok">ELF 与 HEX 已核对</span>
+          <button class="link" style="margin-left:auto">${ic('log',13)}查看落盘日志</button>
+        </div>
+      </div>
+      <div class="c-rows" style="margin-top:2px">
+        <div class="c-row" style="min-height:40px">
+          <div class="c-label" style="width:auto;flex-direction:row;align-items:center;gap:8px">
+            <strong style="color:var(--muted);font-size:12px">工程与探测详情</strong><span>已信任 · 6 个工具已定位</span>
+          </div>
+          <div class="c-ctl"><button class="link">展开 ${ic('chevron-right',13)}</button></div>
+        </div>
+      </div>
+    </div></div>
+  </div>`;
+}
+
+/* ---------- Pages registry ---------- */
+const PAGES = {
+  settings: { a: settingsA, b: settingsB, c: settingsC },
+  environment: { a: environmentA, b: environmentB, c: environmentC },
+  build: { a: buildA, b: buildB, c: buildC }
+};
+
+/* ---------- State + render ---------- */
+const state = { dir: 'a', page: 'settings', theme: 'dark' };
+const app = document.getElementById('app');
+const holder = document.getElementById('holder');
+
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  app.innerHTML = shell(state.page);
+  document.querySelectorAll('.review .segctl').forEach(group => {
+    const k = group.dataset.k;
+    group.querySelectorAll('button').forEach(btn => btn.classList.toggle('on', btn.dataset.v === state[k]));
+  });
+  document.title = `Sylph · ${state.dir.toUpperCase()} · ${state.page} · ${state.theme}`;
+}
+
+function fit() {
+  const s = Math.min(1, (window.innerWidth - 24) / 1280);
+  app.style.transform = `scale(${s})`;
+  holder.style.width = (1280 * s) + 'px';
+  holder.style.height = (860 * s) + 'px';
+}
+
+function readHash() {
+  const parts = location.hash.slice(1).split('/');
+  const [d, p, t] = parts;
+  if (['a', 'b', 'c'].includes(d)) state.dir = d;
+  if (['settings', 'environment', 'build'].includes(p)) state.page = p;
+  if (['dark', 'light'].includes(t)) state.theme = t;
+}
+
+document.querySelector('.review').addEventListener('click', e => {
+  const btn = e.target.closest('.segctl button');
+  if (!btn) return;
+  state[btn.parentElement.dataset.k] = btn.dataset.v;
+  history.replaceState(null, '', `${state.dir}/${state.page}/${state.theme}`);
+  render();
+});
+
+window.addEventListener('hashchange', () => { readHash(); render(); });
+window.addEventListener('resize', fit);
+
+readHash();
+render();
+fit();
+</script>
+</body>
+</html>

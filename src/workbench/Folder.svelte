@@ -86,7 +86,7 @@
   .entry { display:flex; align-items:center; min-height:28px; position:relative; }
   .entry:hover, .entry:hover button { background:var(--hover); }
   .entry.current, .entry.current:not(:hover) button { background:var(--selection); }
-  .entry.current { box-shadow: inset 2px 0 var(--accent); color:var(--accent); }
+  .entry.current { box-shadow: var(--selection-rail); color:var(--accent); }
   .ops { display:none; padding:0 3px; }
   .ops button { padding:4px; }
   .entry:hover .ops,.entry:focus-within .ops {display:flex;}

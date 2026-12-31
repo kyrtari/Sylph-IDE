@@ -19,15 +19,15 @@
     <dt>SHA-256</dt><dd>{task.artifacts.hex?.sha256}</dd>
   </dl>
   <footer>
-    <button onclick={()=>build.confirmFlash(false)}>取消</button>
-    <button class="write" onclick={()=>build.confirmFlash(true)}>确认烧录</button>
+    <button class="secondary" onclick={()=>build.confirmFlash(false)}>取消</button>
+    <button class="primary" onclick={()=>build.confirmFlash(true)}>确认烧录</button>
   </footer>
 </dialog>
 <style>
-  dialog { width:min(550px,90vw); padding:20px; background:var(--canvas); color:var(--text); border:1px solid var(--line); box-shadow:0 6px 26px #0003; }
-  h2 {margin:0;font-size:17px} p {line-height:1.7}
+  dialog { width:min(550px,90vw); }
+  p { line-height:1.7; }
   dl {display:grid;grid-template-columns:65px 1fr;gap:9px;padding-block:14px;border-block:1px solid var(--line)}
   dt {color:var(--muted)} dd {margin:0;overflow-wrap:anywhere;font:12px/1.5 var(--mono);user-select:text}
-  footer {display:flex;justify-content:flex-end;gap:8px} button {border:1px solid var(--line);padding:6px 14px}
-  .write {background:var(--accent);color:white}
+  footer {display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  button {padding:6px 14px}
 </style>

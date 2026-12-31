@@ -57,7 +57,7 @@ export async function verifySense(page,root) {
   await main.click();
   await press("Control+Home");
   await press("Control+,");
-  await page.getByLabel("颜色主题").selectOption("light");
+  await page.getByRole("button", { name: /Sylph 浅色/ }).click();
   await main.click();
   await action(name,"转到定义","light");
   await page.locator(".crumbs").filter({hasText:"printk.c"}).waitFor();

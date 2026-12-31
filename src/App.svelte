@@ -193,7 +193,10 @@
   .sense :global(svg) { color:var(--accent); }
   .sense :global(.rotating) { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  .warning { position:fixed; bottom:32px; right:12px; background:var(--panel); border:1px solid var(--error); color:var(--error); padding:10px; max-width:80%; overflow-wrap:anywhere; z-index:200; user-select:text; }
+  @media (prefers-reduced-motion: reduce) {
+    .sense :global(.rotating) { animation: none; }
+  }
+  .warning { position:fixed; bottom:32px; right:12px; background:var(--panel); border:1px solid var(--error); color:var(--error); padding:10px; max-width:80%; overflow-wrap:anywhere; z-index:var(--z-toast); user-select:text; }
   .warning button { padding:4px; margin-left:auto; }
   .failed { color: var(--error); }
 </style>

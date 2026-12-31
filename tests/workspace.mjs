@@ -132,7 +132,7 @@ try {
     await btn("Zephyr 环境").click();
     await page.locator("#env-cmake").fill(join(fixture,"missing"));
     await btn("校验路径").click();
-    await page.locator(".settings small.error").first().waitFor();
+    await page.locator(".pg-fstat.bad").first().waitFor();
     await page.locator("#env-cmake").fill("");
     const alternate=join(fixture,"独立源码");
     await mkdir(join(alternate,"include/zephyr"),{recursive:true});
@@ -153,14 +153,14 @@ try {
     await press("Control+w");
     await page.getByTitle("Zephyr 工作台",{exact:true}).click();
     await btn("Zephyr 环境").click();
-    await btn("新建").click();
+    await btn("新建环境").click();
     await page.getByLabel("环境名称").fill("P3 LOCAL");
     for(const [field,value] of Object.entries(env)) await page.locator("#env-"+field).fill(value);
     await btn("保存并应用").click();
-    await page.locator(".settings small").first().waitFor();
-    await page.locator(".settings button.apply:enabled").waitFor();
-    assert.deepEqual(await page.locator(".settings small.error").allInnerTexts(),[]);
-    await page.locator(".settings").evaluate(node => node.scrollTop=0);
+    await page.locator(".pg-fstat").first().waitFor();
+    await page.waitForFunction(() => !document.querySelector(".pg-foot button.primary")?.disabled);
+    assert.deepEqual(await page.locator(".pg-fstat.bad").allInnerTexts(),[]);
+    await page.locator(".pg-scroll").evaluate(node => node.scrollTop=0);
     await page.screenshot({path:join(target,"p3-environment.png")});
     await btn("搜索源码").click();
     await page.getByLabel("搜索方式").selectOption({label:"文件名"});

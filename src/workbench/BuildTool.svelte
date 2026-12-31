@@ -65,7 +65,7 @@
   .bar {position:sticky;top:-6px;background:var(--panel);padding:4px 0;}
   .item {justify-content:start;margin:5px 0;}
   code,p,span {overflow-wrap:anywhere;min-width:0;}
-  code {font:12px/1.5 Consolas,monospace;}
+  code {font:12px/1.5 var(--mono);}
   .item small {width:30px;flex:none;text-align:right;}
   small,p {color:var(--muted);}
   input {width:0;flex:1;background:var(--canvas);border:1px solid var(--border);color:inherit;padding:4px;}

@@ -35,8 +35,9 @@
 </dialog>
 
 <style>
-  dialog[open] { margin: auto; width: min(920px, 92vw); height: min(640px, 82vh); padding: 0; background: var(--canvas); color: var(--text); border: 1px solid var(--line); display: flex; flex-direction: column; }
+  dialog[open] { margin: auto; width: min(920px, 92vw); height: min(640px, 82vh); padding: 0; box-shadow: var(--shadow-overlay-strong); display: flex; flex-direction: column; }
   header { display:flex; align-items:center; gap:12px; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header button { padding:4px 9px; }
   span { margin-left:auto; color:var(--muted); }
   button:hover { color: var(--accent); }
   pre { flex:1; overflow:auto; margin:0; padding:10px 12px; font:12px/1.5 var(--mono); user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; }
